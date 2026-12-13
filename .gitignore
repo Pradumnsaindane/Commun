@@ -3,6 +3,7 @@ dist/
 .DS_Store
 .agents/.agents/mcp_config.json
 .next/
+.amplify/
 *.tsbuildinfo
 next-env.d.ts
 
