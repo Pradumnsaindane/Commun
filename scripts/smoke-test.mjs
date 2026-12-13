@@ -32,6 +32,7 @@ console.log(`======================================================\n`);
 
 let passedCount = 0;
 let failedCount = 0;
+let blockedCount = 0;
 
 /**
  * Run a single smoke test check
@@ -45,6 +46,9 @@ async function runCheck(name, fn) {
     if (result.pass) {
       console.log(`✅ PASS ${result.details ? `(${result.details})` : ''}`);
       passedCount++;
+    } else if (result.blocked) {
+      console.log(`⏸ BLOCKED: ${result.details || 'Required service is unavailable'}`);
+      blockedCount++;
     } else {
       console.log(`❌ FAIL: ${result.details || 'Check failed'}`);
       failedCount++;
@@ -90,6 +94,9 @@ async function main() {
     { path: '/news', expected: 200 },
     { path: '/explore', expected: 200 },
     { path: '/discussions', expected: 200 },
+    { path: '/learning', expected: 200 },
+    { path: '/projects', expected: 200 },
+    { path: '/about', expected: 200 },
     { path: '/login', expected: 200 },
     { path: '/register', expected: 200 },
     { path: '/robots.txt', expected: 200, contentType: 'text/plain' },
@@ -111,6 +118,23 @@ async function main() {
       return { pass: true, details: `HTTP ${res.status}` };
     });
   }
+
+  await runCheck('Public developer profile does not redirect to sign-in', async () => {
+    const res = await fetchWithRetry(`${baseUrl}/profile/qa-smoke-profile`, { redirect: 'manual' });
+    if ([301, 302, 303, 307, 308].includes(res.status) && (res.headers.get('location') || '').includes('/login')) {
+      return { pass: false, details: `Public profile redirected to ${res.headers.get('location')}` };
+    }
+    return { pass: [200, 404].includes(res.status), details: `HTTP ${res.status}` };
+  });
+
+  await runCheck('Legacy community route is public', async () => {
+    const res = await fetchWithRetry(`${baseUrl}/community`, { redirect: 'manual' });
+    const location = res.headers.get('location') || '';
+    if ([301, 302, 303, 307, 308].includes(res.status) && location.includes('/login')) {
+      return { pass: false, details: `Community redirected to sign-in: ${location}` };
+    }
+    return { pass: true, details: `HTTP ${res.status}${location ? ` -> ${location}` : ''}` };
+  });
 
   console.log('\n--- 2. PROTECTED ROUTE REDIRECTION GUARDS ---');
 
@@ -154,6 +178,9 @@ async function main() {
     if (res.status === 401) {
       return { pass: true, details: `HTTP 401 Unauthorized (Auth guard intact)` };
     }
+    if (res.status === 503) {
+      return { blocked: true, details: 'Backend is unavailable, so the authentication assertion could not run.' };
+    }
     return { pass: false, details: `Expected HTTP 401, received HTTP ${res.status}` };
   });
 
@@ -166,6 +193,9 @@ async function main() {
     });
     if (res.status === 401) {
       return { pass: true, details: `HTTP 401 Unauthorized (Auth guard intact)` };
+    }
+    if (res.status === 503) {
+      return { blocked: true, details: 'Backend is unavailable, so the authentication assertion could not run.' };
     }
     return { pass: false, details: `Expected HTTP 401, received HTTP ${res.status}` };
   });
@@ -190,11 +220,14 @@ async function main() {
   console.log(`\n======================================================`);
   console.log(`📊 Smoke Test Summary:`);
   console.log(`   Passed: ${passedCount}`);
+  console.log(`   Blocked: ${blockedCount}`);
   console.log(`   Failed: ${failedCount}`);
   console.log(`======================================================\n`);
 
   if (failedCount > 0) {
     process.exit(1);
+  } else if (blockedCount > 0) {
+    process.exit(2);
   } else {
     process.exit(0);
   }

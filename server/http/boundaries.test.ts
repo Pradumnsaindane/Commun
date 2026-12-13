@@ -42,7 +42,10 @@ describe('API layering boundaries', () => {
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {
       if (file.includes(`${'webhooks'}/`)) continue
-      if (file.includes(`${'agentforge'}/`)) continue
+      if (file.includes(`${'projects'}/`)) {
+        expect(readFileSync(file, 'utf8'), file).toContain('toResponse(')
+        continue
+      }
       expect(readFileSync(file, 'utf8'), file).toMatch(/from '@\/app\/api\/v1\//)
     }
   })

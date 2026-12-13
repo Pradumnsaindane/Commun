@@ -1,5 +1,5 @@
-import { AgentForgeContact } from '@/components/agentforge/site'
+import { redirect } from 'next/navigation'
 
 export default function ContactPage() {
-  return <AgentForgeContact />
+  redirect('/about')
 }

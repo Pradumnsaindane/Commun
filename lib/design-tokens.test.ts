@@ -4,18 +4,18 @@ import { tokens } from './design-tokens'
 describe('Commun Design Tokens', () => {
   it('defines correct brand positioning and messaging', () => {
     expect(tokens.brand.name).toBe('Commun')
-    expect(tokens.brand.tagline).toBe('Discover. Connect. Create. Collaborate. Earn.')
+    expect(tokens.brand.tagline).toBe('Build. Share. Learn. Together.')
     expect(tokens.brand.mission).toContain('developers')
     expect(tokens.brand.supportText).toContain('developer community')
   })
 
-  it('defines the permanent light palette with an accessible Commun blue accent', () => {
-    expect(tokens.colors.light.accent).toContain('221, 83%, 53%')
-    expect(tokens.colors.light.primary).toContain('221, 83%, 53%')
-    expect(tokens.colors.light.primaryHover).toContain('224, 76%, 48%')
-    expect(tokens.colors.light.background).toContain('0, 0%, 100%')
-    expect(tokens.colors.light.surface).toContain('0, 0%, 100%')
-    expect(tokens.colors.light.foreground).toContain('222, 47%, 11%')
+  it('defines the warm Commun palette with cocoa actions and paper surfaces', () => {
+    expect(tokens.colors.light.accent).toContain('0, 30%, 13%')
+    expect(tokens.colors.light.primary).toContain('0, 30%, 13%')
+    expect(tokens.colors.light.primaryHover).toContain('357, 21%, 18%')
+    expect(tokens.colors.light.background).toContain('36, 27%, 90%')
+    expect(tokens.colors.light.surface).toContain('40, 37%, 97%')
+    expect(tokens.colors.light.foreground).toContain('357, 21%, 18%')
   })
 
   it('defines typography, radii, and breakpoints', () => {

@@ -5,6 +5,7 @@ export type NavIconName =
   | 'explore'
   | 'articles'
   | 'discussions'
+  | 'projects'
   | 'saved'
   | 'profile'
   | 'settings'
@@ -32,6 +33,12 @@ const iconContent: Record<NavIconName, ReactNode> = {
   ),
   discussions: (
     <path d="M3.5 5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3h-.5a2 2 0 0 1-2-2z" />
+  ),
+  projects: (
+    <>
+      <path d="M3.5 6h5l1.5 1.7h6.5v7.8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" />
+      <path d="M3.5 8.5h13" />
+    </>
   ),
   saved: <path d="M6 3.5h8v13l-4-2.8-4 2.8z" />,
   profile: (

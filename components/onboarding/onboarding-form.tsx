@@ -14,6 +14,7 @@ interface OnboardingFormProps {
   initialGithub: string
   initialWebsite: string
   initialInterests: string[]
+  nextPath?: string
 }
 
 export function OnboardingForm({
@@ -23,6 +24,7 @@ export function OnboardingForm({
   initialGithub,
   initialWebsite,
   initialInterests,
+  nextPath = '/feed',
 }: OnboardingFormProps) {
   const router = useRouter()
   const [step, setStep] = useState<number>(() => {
@@ -82,7 +84,7 @@ export function OnboardingForm({
         interests: selected,
       })
 
-      router.push('/feed')
+      router.push(nextPath)
       router.refresh()
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.'

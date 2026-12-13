@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DataUnavailable } from '@/components/commun/data-unavailable'
+import { hasSupabaseConfiguration } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { DeveloperCard, type Developer } from '@/components/discovery/developer-card'
 import { isMembershipActive, membershipFor, type MembershipState } from '@/lib/monetization'
@@ -26,11 +28,13 @@ type ProfileRow = {
 
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params
+  if (!hasSupabaseConfiguration()) return <main className="mx-auto min-h-screen max-w-5xl px-5 py-12"><DataUnavailable title="Developer profiles are not connected yet." description={`Commun cannot look up @${username} until the profile database is configured.`} href="/discover" action="Back to developers" /></main>
   const supabase = await createClient()
-  const [{ data: profileData }, { data: { user } }] = await Promise.all([
+  const [{ data: profileData, error: profileError }, { data: { user } }] = await Promise.all([
     supabase.from('profiles').select('*').ilike('username', username).maybeSingle(),
     supabase.auth.getUser(),
   ])
+  if (profileError) return <main className="mx-auto min-h-screen max-w-5xl px-5 py-12"><DataUnavailable title="This profile could not be loaded." description="The community data service is temporarily unavailable. Try again in a moment." href="/discover" action="Back to developers" /></main>
   if (!profileData?.username) notFound()
   const profile = profileData as ProfileRow
 

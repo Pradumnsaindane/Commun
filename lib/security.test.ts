@@ -20,7 +20,7 @@ describe('notification and reply authorization rules', () => {
 
 describe('redirect hardening', () => {
   it.each(['https://evil.example', '//evil.example', '\\\\evil.example', ''])('rejects unsafe next value %s', (value) => {
-    expect(safeNext(value)).toBe('/dashboard')
+    expect(safeNext(value)).toBe('/feed')
     expect(safeNextPath(value)).toBe('/feed')
   })
   it('allows internal paths', () => {

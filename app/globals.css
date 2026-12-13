@@ -3,45 +3,45 @@
 @tailwind utilities;
 
 :root {
-  /* Permanent Commun blue palette: one source of truth for every route. */
+  /* Commun.dev warm paper palette: one source of truth for every route. */
   color-scheme: light;
-  --background: 0 0% 100%;                 /* #FFFFFF */
-  --foreground: 222 47% 11%;               /* #0F172A */
-  --surface: 0 0% 100%;                    /* #FFFFFF */
-  --surface-hover: 210 40% 98%;            /* #F8FAFC */
-  --elevated: 214 100% 97%;                /* #EFF6FF */
-  --border: 214 32% 91%;                   /* #E2E8F0 */
-  --border-subtle: 210 40% 96%;            /* #F1F5F9 */
-  --border-strong: 213 27% 84%;            /* #CBD5E1 */
+  --background: 36 27% 90%;                /* #EDE7DE */
+  --foreground: 357 21% 18%;               /* #372425 */
+  --surface: 40 37% 97%;                   /* #FBF9F5 */
+  --surface-hover: 38 33% 94%;             /* warm paper hover */
+  --elevated: 36 26% 86%;                  /* soft khaki */
+  --border: 36 29% 86%;                    /* #E5DDD0 */
+  --border-subtle: 36 28% 89%;             /* light hairline */
+  --border-strong: 35 22% 76%;             /* #CFC4B4 */
 
-  /* Canonical blue design-system tokens. */
-  --primary: 221 83% 53%;                  /* #2563EB */
-  --primary-hover: 224 76% 48%;            /* #1D4ED8 */
-  --secondary: 217 91% 60%;                /* #3B82F6 */
-  --accent-light: 213 94% 68%;             /* #60A5FA */
-  --light-blue: 214 100% 97%;              /* #EFF6FF */
-  --dark-blue: 224 64% 43%;                /* #1E40AF */
-  --dark-text: 222 47% 11%;                /* #0F172A */
-  --secondary-text: 215 16% 47%;           /* #64748B */
+  /* Cocoa actions, with taupe as the quieter secondary accent. */
+  --primary: 0 30% 13%;                    /* #2B1717 */
+  --primary-hover: 357 21% 18%;            /* #372425 */
+  --secondary: 38 24% 45%;                 /* #8F7B59 */
+  --accent-light: 36 31% 58%;              /* warm sand */
+  --light-blue: 40 37% 97%;                /* legacy surface alias */
+  --dark-blue: 357 21% 18%;                /* legacy text alias */
+  --dark-text: 357 21% 18%;                /* #372425 */
+  --secondary-text: 0 0% 30%;              /* #4C4C4C */
 
-  /* Legacy semantic aliases now resolve to the blue palette. */
+  /* Legacy semantic aliases now resolve to the warm Commun palette. */
   --accent: var(--primary);
   --accent-readable: var(--dark-blue);
-  --accent-muted: 221 83% 53% / 0.10;
+  --accent-muted: 38 24% 45% / 0.12;
   --accent-hover: var(--primary-hover);
-  --accent-foreground: 0 0% 100%;
+  --accent-foreground: 40 33% 93%;         /* #EBE2D1 */
   --muted: var(--secondary-text);
-  --subtle: 215 20% 65%;
-  --card: 0 0% 100%;
-  --card-border: 214 32% 91%;
-  --glass: 0 0% 100% / 0.84;
-  --glass-border: 214 32% 91% / 0.85;
+  --subtle: 38 24% 45%;
+  --card: 40 37% 97%;
+  --card-border: 36 29% 86%;
+  --glass: 40 37% 97% / 0.94;
+  --glass-border: 36 29% 86% / 0.9;
 
   /* Shared, static-first ambient lighting tokens */
-  --ambient-landing-blue: 217 91% 60% / 0.12;
-  --ambient-landing-neutral: 222 47% 11% / 0.03;
-  --ambient-dashboard-blue: 221 83% 53% / 0.06;
-  --ambient-dashboard-neutral: 222 47% 11% / 0.02;
+  --ambient-landing-blue: 38 24% 45% / 0.06;
+  --ambient-landing-neutral: 357 21% 18% / 0.03;
+  --ambient-dashboard-blue: 38 24% 45% / 0.04;
+  --ambient-dashboard-neutral: 357 21% 18% / 0.02;
   --ambient-landing-blur: 108px;
   --ambient-dashboard-blur: 124px;
   --ambient-landing-duration: 24s;

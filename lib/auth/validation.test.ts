@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authMessage, emailSchema, loginSchema, resetSchema, safeNext, safeNextPath } from './validation'
+import { authFailureMessage, authMessage, emailSchema, loginSchema, resetSchema, safeNext, safeNextPath } from './validation'
 
 describe('authentication input validation', () => {
   it('accepts valid credentials and trims email whitespace', () => {
@@ -26,13 +26,22 @@ describe('authentication input validation', () => {
     expect(authMessage('Email not confirmed')).toBe('Something went wrong. Please try again.')
     expect(authMessage('User with this email already registered')).toBe('That email or username is already in use.')
   })
+
+  it('turns missing service configuration and request failures into safe form messages', () => {
+    expect(authFailureMessage(new Error('Missing NEXT_PUBLIC_SUPABASE_URL'), 'Sign in')).toBe(
+      'Account service is not configured yet. Please contact the site owner.'
+    )
+    expect(authFailureMessage(new Error('fetch failed'), 'Sign up')).toBe(
+      'Sign up is temporarily unavailable. Please try again.'
+    )
+  })
 })
 
 describe('redirect validation hardening', () => {
   it.each(['https://evil.example', '//evil.example', '/\\evil.example', '\\\\evil.example', 'javascript:alert(1)', ''])(
     'rejects unsafe next value %s',
     (value) => {
-      expect(safeNext(value)).toBe('/dashboard')
+      expect(safeNext(value)).toBe('/feed')
       expect(safeNextPath(value)).toBe('/feed')
     }
   )

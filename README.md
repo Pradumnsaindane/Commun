@@ -1,6 +1,6 @@
 # Commun.dev
 
-Commun.dev is a developer social network built with the Next.js App Router, React, TypeScript, Tailwind CSS, and Supabase. It combines technical publishing, short social posts, code snippets, discussions, developer profiles, follows, notifications, search, moderation, and creator memberships in one white-themed application.
+Commun.dev is a developer community built with the Next.js App Router, React, TypeScript, Tailwind CSS, and Supabase. Developers can publish posts and code snippets, discuss technical work, discover people, share projects, and build small teams around their work.
 
 The deployed application is the root Next.js project. Legacy static HTML/Vite prototypes remain in the repository as reference material, but they are not part of the Next.js deployment.
 
@@ -13,11 +13,13 @@ Implemented and connected to persisted data:
 - Article feed, article reader, short posts, link posts, and syntax-highlighted snippets.
 - Follows, likes, saves, comments, notifications, and real-time notification updates.
 - Global discussions and replies.
-- Developer/search discovery and developer news.
+- Developer/search discovery and current developer news from external engineering sources.
+- Project pages with public/private visibility, repository and site links, project stages, and owner-managed team membership.
+- Public reading paths assembled from live external developer stories. Reading progress is not saved.
 - Reports, moderator queue actions, admin user management, and audit logs.
 - Stripe memberships, gated article access, Connect payouts, earnings ledger, and signed webhook fulfillment.
 
-Explicit placeholders (they render honest empty/unavailable states rather than fake data): communities, projects, jobs, tasks, meetings, notes, knowledge documents, learning plans, calendar events, and parts of the workspace dashboard.
+Still in development: standalone topic communities, jobs, tasks, meetings, notes, knowledge documents, saved learning progress, calendar events, and parts of the workspace dashboard.
 
 ## Technology
 
@@ -35,7 +37,7 @@ Explicit placeholders (they render honest empty/unavailable states rather than f
 
 ## Design system
 
-The application is permanently light-themed. `app/globals.css` declares `color-scheme: light`, `tailwind.config.ts` exposes semantic HSL tokens, and `lib/design-tokens.ts` documents the same palette in TypeScript. There is no theme provider, theme toggle, or `prefers-color-scheme` behavior in the live Next.js app.
+The product uses a warm printed palette with beige paper, cocoa ink, taupe labels, thin rules, and code-editor surfaces. `app/globals.css` declares the shared semantic tokens, and `lib/design-tokens.ts` documents the palette. The public site adds a dotted rail frame and restrained motion; system-wide dark mode is not enabled.
 
 The dark styles in root `style.css`, `main.js`, `index.html`, `dist/`, and `commun.dev/` belong to non-deployed prototypes and are preserved only as historical references.
 

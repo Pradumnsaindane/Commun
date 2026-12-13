@@ -1,5 +1,5 @@
-import { AgentForgeNotFound } from '@/components/agentforge/site'
+import { CommunClassicNotFound } from '@/components/commun/editorial-site'
 
 export default function NotFound() {
-  return <AgentForgeNotFound />
+  return <CommunClassicNotFound />
 }

@@ -117,10 +117,7 @@ const BOB = {
   id: '22222222-2222-4222-8222-222222222222',
 }
 
-const client = createClient(url, anonKey, {
-  auth: { persistSession: false, autoRefreshToken: false },
-  global: { headers: { 'X-Phase11-Local-Verification': '1' } },
-})
+let client
 
 async function signIn(user) {
   const { data, error } = await client.auth.signInWithPassword(user)
@@ -133,6 +130,10 @@ async function signIn(user) {
 
 async function main() {
   await failIfNotLocal()
+  client = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { 'X-Phase11-Local-Verification': '1' } },
+  })
 
   let alice, bob
   try {

@@ -1,21 +1,32 @@
 import Link from 'next/link'
+import { DataUnavailable } from '@/components/commun/data-unavailable'
+import { hasSupabaseConfiguration } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { PageContainer, Card, EmptyState } from '@/components/ui/primitives'
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const { topic } = await searchParams
+  if (!hasSupabaseConfiguration()) return <PageContainer eyebrow="Find your next thread" title="Explore" description="Discover real writing, open conversations, topics, and developers across Commun."><DataUnavailable title="Community discovery is waiting for its database." description="Connect the Commun Supabase project to load published posts, discussions, topics, and developer profiles." /></PageContainer>
   const supabase = await createClient()
-  const [{ data: topicPostLinks }, { data: articles }, { data: discussions }, { data: topics }, { data: developers }] = await Promise.all([
-    topic ? supabase.from('post_topics').select('post_id').eq('topic_id', topic) : Promise.resolve({ data: [] as { post_id: string }[] }),
+  const [topicPostResult, articlesResult, discussionsResult, topicsResult, developersResult] = await Promise.all([
+    topic ? supabase.from('post_topics').select('post_id').eq('topic_id', topic) : Promise.resolve({ data: [] as { post_id: string }[], error: null }),
     supabase.from('posts').select('id,title,slug,excerpt,reading_time_minutes,published_at,author_id').eq('status', 'PUBLISHED').order('published_at', { ascending: false }).limit(24),
     (() => { let query = supabase.from('discussions').select('id,title,content,is_closed,created_at,topic_id').eq('is_removed', false); if (topic) query = query.eq('topic_id', topic); return query.order('created_at', { ascending: false }).limit(6) })(),
     supabase.from('topics').select('id,name').order('name').limit(12),
     supabase.from('profiles').select('id,display_name,username,bio,interests').eq('status', 'ACTIVE').not('username', 'is', null).order('display_name').limit(6),
   ])
+  const dataResults = [topicPostResult, articlesResult, discussionsResult, topicsResult, developersResult]
+  if (dataResults.some((result) => 'error' in result && result.error)) return <PageContainer eyebrow="Find your next thread" title="Explore" description="Discover real writing, open conversations, topics, and developers across Commun."><DataUnavailable title="Community discovery could not be loaded." description="The community data service is temporarily unavailable. Try again in a moment." href="/" action="Back to Commun" /></PageContainer>
+  const topicPostLinks = topicPostResult.data
+  const articles = articlesResult.data
+  const discussions = discussionsResult.data
+  const topics = topicsResult.data
+  const developers = developersResult.data
   const topicPostIds = topic ? new Set((topicPostLinks ?? []).map((link) => link.post_id)) : null
   const visibleArticles = (articles ?? []).filter((article) => !topicPostIds || topicPostIds.has(article.id)).slice(0, 6)
   const articleAuthors = [...new Set(visibleArticles.map((article) => article.author_id))]
-  const { data: authors } = articleAuthors.length ? await supabase.from('profiles').select('id,display_name,username').in('id', articleAuthors) : { data: [] as { id: string; display_name: string | null; username: string | null }[] }
+  const { data: authors, error: authorsError } = articleAuthors.length ? await supabase.from('profiles').select('id,display_name,username').in('id', articleAuthors) : { data: [] as { id: string; display_name: string | null; username: string | null }[], error: null }
+  if (authorsError) return <PageContainer eyebrow="Find your next thread" title="Explore" description="Discover real writing, open conversations, topics, and developers across Commun."><DataUnavailable title="Community discovery could not be loaded." description="The community data service is temporarily unavailable. Try again in a moment." href="/" action="Back to Commun" /></PageContainer>
   const authorMap = new Map((authors ?? []).map((author) => [author.id, author]))
   const selectedTopic = topics?.find((item) => item.id === topic)
   return <PageContainer eyebrow="Find your next thread" title="Explore" description="Discover real writing, open conversations, topics, and developers across Commun.">

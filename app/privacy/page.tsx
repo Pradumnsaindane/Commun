@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { AgentForgeLegal } from '@/components/agentforge/site'
+import { CommunClassicLegal } from '@/components/commun/editorial-site'
 
-export const metadata: Metadata = { title: 'Privacy · draft' }
+export const metadata: Metadata = { title: 'Privacy policy draft' }
 
 export default function PrivacyPage() {
-  return <AgentForgeLegal kind="privacy" />
+  return <CommunClassicLegal kind="privacy" />
 }

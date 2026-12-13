@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { hasSupabaseConfiguration } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { getDeveloperNews, NEWS_CATEGORIES, parseNewsQuery } from '@/lib/news'
 import { PageContainer, Card } from '@/components/ui/primitives'
@@ -15,8 +16,14 @@ export default async function NewsPage({
   const page = query.page
   const limit = 15
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  let supabase: Awaited<ReturnType<typeof createClient>> | undefined
+  if (hasSupabaseConfiguration()) {
+    try {
+      supabase = await createClient()
+    } catch {
+      // The news reader can still use its bounded public-source fallback.
+    }
+  }
 
   const { items, total, lastSynchronizedAt } = await getDeveloperNews({
     supabase,

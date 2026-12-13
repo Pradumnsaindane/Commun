@@ -19,6 +19,8 @@ const iconByLabel: Record<string, NavIconName> = {
   Explore: 'explore',
   Articles: 'articles',
   Discussions: 'discussions',
+  Learning: 'articles',
+  Projects: 'projects',
   Saved: 'saved',
   'Your profile': 'profile',
 }
@@ -26,6 +28,8 @@ const iconByLabel: Record<string, NavIconName> = {
 const mobileNavigation: { label: string; href: string; icon: NavIconName }[] = [
   { label: 'Feed', href: '/feed', icon: 'feed' },
   { label: 'Explore', href: '/explore', icon: 'explore' },
+  { label: 'Projects', href: '/projects', icon: 'projects' },
+  { label: 'Learn', href: '/learning', icon: 'articles' },
   { label: 'Discussions', href: '/discussions', icon: 'discussions' },
   { label: 'Notifications', href: '/notifications', icon: 'bell' },
   { label: 'Profile', href: '/profile/me', icon: 'profile' },
@@ -145,8 +149,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   } | null>(null)
   const [sessionResolved, setSessionResolved] = useState(false)
 
-  const isPublicLanding = pathname === '/' || pathname === '/cinematic-demo' || pathname === '/cinematic-hero'
-  const isAgentForgeRoute = ['/about', '/blog', '/privacy', '/terms', '/download', '/community', '/contact'].includes(pathname) || pathname.startsWith('/app')
+  const isPublicLanding = pathname === '/' || pathname === '/learning' || pathname === '/projects' || pathname.startsWith('/projects/') || pathname === '/cinematic-demo' || pathname === '/cinematic-hero'
+  const isStandaloneMarketingRoute = ['/about', '/blog', '/privacy', '/terms', '/download', '/community', '/contact'].includes(pathname) || pathname.startsWith('/app')
   const isStandaloneDemo = pathname === '/cinematic-hero' || pathname === '/cinematic-demo'
   const isAuthRoute = [
     '/login',
@@ -159,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthCallback = pathname.startsWith('/auth/')
 
   useEffect(() => {
-    if (isPublicLanding || isAgentForgeRoute || isAuthRoute || isAuthCallback || isStandaloneDemo) return
+    if (isPublicLanding || isStandaloneMarketingRoute || isAuthRoute || isAuthCallback || isStandaloneDemo) return
 
     const client = createClient()
     void client.auth.getUser().then(({ data: { user } }) => {
@@ -178,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         setUserProfile(null)
       }
     })
-  }, [pathname, isPublicLanding, isAgentForgeRoute, isAuthRoute, isAuthCallback, isStandaloneDemo])
+  }, [pathname, isPublicLanding, isStandaloneMarketingRoute, isAuthRoute, isAuthCallback, isStandaloneDemo])
 
   const handleLogout = async () => {
     setUserMenuOpen(false)
@@ -211,7 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [mobileMenuOpen, userMenuOpen])
 
-  if (isPublicLanding || isAgentForgeRoute || isStandaloneDemo) {
+  if (isPublicLanding || isStandaloneMarketingRoute || isStandaloneDemo) {
     return <div className="min-h-screen bg-background">{children}</div>
   }
 

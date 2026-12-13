@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DataUnavailable } from '@/components/commun/data-unavailable'
+import { hasSupabaseConfiguration } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { renderMarkdown, type PostRecord } from '@/lib/posts'
 import { canViewPost, isMembershipActive, membershipFor, type AccessLevel } from '@/lib/monetization'
@@ -28,16 +30,20 @@ function teaserOf(body: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  if (!hasSupabaseConfiguration()) return { title: `Article unavailable — Commun.dev` }
   const supabase = await createClient()
-  const { data } = await supabase.from('posts').select('title,excerpt').eq('slug', slug).eq('status', 'PUBLISHED').maybeSingle()
+  const { data, error } = await supabase.from('posts').select('title,excerpt').eq('slug', slug).eq('status', 'PUBLISHED').maybeSingle()
+  if (error) return { title: 'Article temporarily unavailable — Commun.dev' }
   return data ? { title: `${data.title} — Commun`, description: data.excerpt ?? undefined } : { title: 'Article not found — Commun' }
 }
 
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  if (!hasSupabaseConfiguration()) return <main className="mx-auto max-w-5xl px-5 py-12"><DataUnavailable title="Article content is not connected yet." description="Connect the Commun database to load published writing and code shared by the community." href="/explore" action="Explore Commun" /></main>
   const supabase = await createClient()
   // select('*') keeps the page working before the Phase 1B columns exist.
-  const { data: postData } = await supabase.from('posts').select('*').eq('slug', slug).eq('status', 'PUBLISHED').maybeSingle()
+  const { data: postData, error: postError } = await supabase.from('posts').select('*').eq('slug', slug).eq('status', 'PUBLISHED').maybeSingle()
+  if (postError) return <main className="mx-auto max-w-5xl px-5 py-12"><DataUnavailable title="Article content could not be loaded." description="The community data service is temporarily unavailable. Try again in a moment." href="/explore" action="Explore Commun" /></main>
   if (!postData) notFound()
   const post = postData as PostRecord & SocialFields
   const postType = post.post_type ?? 'ARTICLE'

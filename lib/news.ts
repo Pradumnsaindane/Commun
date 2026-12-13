@@ -337,110 +337,93 @@ export async function fetchNewsFromSources(): Promise<{
   sourcesQueried: number
   errors: string[]
 }> {
-  const allItems: Omit<NewsItem, 'id' | 'ingestedAt'>[] = []
   const errors: string[] = []
-  let sourcesQueried = 0
-
-  // 1. Source: DEV Community API
-  try {
-    sourcesQueried++
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 6000)
-    const res = await fetch('https://dev.to/api/articles?per_page=20', {
-      headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
-      signal: controller.signal,
-    })
-    clearTimeout(timer)
-
-    if (res.ok) {
+  const timeoutMs = 4_000
+  const devTask = (async () => {
+    try {
+      const res = await fetch('https://dev.to/api/articles?per_page=20', {
+        headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: 'no-store',
+      })
+      if (!res.ok) {
+        errors.push(`DEV Community responded with HTTP ${res.status}`)
+        return []
+      }
       const articles = (await res.json()) as any[]
-      for (const a of articles) {
-        if (!a.title || !a.url) continue
-        const canonicalUrl = normalizeCanonicalUrl(a.canonical_url || a.url)
-        const summary = (a.description || '').slice(0, 320)
-        const tags = Array.isArray(a.tag_list) ? a.tag_list : []
-        const category = categorizeNews(a.title, summary, tags)
-        const publishedDate = a.published_at ? new Date(a.published_at) : new Date()
-
-        allItems.push({
-          title: a.title,
+      return articles.flatMap((article) => {
+        if (!article.title || !article.url) return []
+        const canonicalUrl = normalizeCanonicalUrl(article.canonical_url || article.url)
+        const summary = (article.description || '').slice(0, 320)
+        const tags = Array.isArray(article.tag_list) ? article.tag_list : []
+        const publishedDate = article.published_at ? new Date(article.published_at) : new Date()
+        return [{
+          title: article.title,
           summary,
           canonicalUrl,
           sourceName: 'DEV Community',
           sourceDomain: 'dev.to',
-          publishedAt: isNaN(publishedDate.getTime()) ? new Date().toISOString() : publishedDate.toISOString(),
-          category,
+          publishedAt: Number.isNaN(publishedDate.getTime()) ? new Date().toISOString() : publishedDate.toISOString(),
+          category: categorizeNews(article.title, summary, tags),
           tags,
-          imageUrl: a.cover_image || a.social_image || null,
-          score: Number(a.positive_reactions_count || 0),
-        })
+          imageUrl: article.cover_image || article.social_image || null,
+          score: Number(article.positive_reactions_count || 0),
+        }]
+      })
+    } catch (error) {
+      errors.push(`DEV Community fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
+      return []
+    }
+  })()
+
+  const githubTask = (async () => {
+    try {
+      const res = await fetch('https://github.blog/feed/', {
+        headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: 'no-store',
+      })
+      if (!res.ok) {
+        errors.push(`GitHub Blog RSS responded with HTTP ${res.status}`)
+        return []
       }
-    } else {
-      errors.push(`DEV Community responded with HTTP ${res.status}`)
+      return parseRssXml(await res.text(), 'GitHub Engineering', 'github.blog')
+    } catch (error) {
+      errors.push(`GitHub Blog RSS fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
+      return []
     }
-  } catch (err: any) {
-    errors.push(`DEV Community fetch failed: ${err.message}`)
-  }
+  })()
 
-  // 2. Source: GitHub Blog RSS
-  try {
-    sourcesQueried++
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 6000)
-    const res = await fetch('https://github.blog/feed/', {
-      headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
-      signal: controller.signal,
-    })
-    clearTimeout(timer)
-
-    if (res.ok) {
-      const xml = await res.text()
-      const ghItems = parseRssXml(xml, 'GitHub Engineering', 'github.blog')
-      allItems.push(...ghItems)
-    } else {
-      errors.push(`GitHub Blog RSS responded with HTTP ${res.status}`)
-    }
-  } catch (err: any) {
-    errors.push(`GitHub Blog RSS fetch failed: ${err.message}`)
-  }
-
-  // 3. Source: Hacker News Top Stories API
-  try {
-    sourcesQueried++
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 6000)
-    const hnIdsRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json', {
-      signal: controller.signal,
-    })
-    clearTimeout(timer)
-
-    if (hnIdsRes.ok) {
-      const ids = ((await hnIdsRes.json()) as number[]).slice(0, 15)
-      const storyPromises = ids.map(async (id) => {
+  const hackerNewsTask = (async () => {
+    try {
+      const idsResponse = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json', {
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: 'no-store',
+      })
+      if (!idsResponse.ok) {
+        errors.push(`Hacker News responded with HTTP ${idsResponse.status}`)
+        return []
+      }
+      const ids = ((await idsResponse.json()) as number[]).slice(0, 15)
+      return (await Promise.all(ids.map(async (id) => {
         try {
-          const itemRes = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, {
-            signal: AbortSignal.timeout(3000),
+          const response = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, {
+            signal: AbortSignal.timeout(timeoutMs),
+            cache: 'no-store',
           })
-          if (!itemRes.ok) return null
-          const item = (await itemRes.json()) as any
-          if (!item || !item.title || !item.url) return null
-          const canonicalUrl = normalizeCanonicalUrl(item.url)
+          if (!response.ok) return null
+          const item = (await response.json()) as any
+          if (!item?.title || !item?.url) return null
           let domain = 'news.ycombinator.com'
-          try {
-            domain = new URL(item.url).hostname.replace(/^www\./, '')
-          } catch {}
-
-          const category = categorizeNews(item.title, '')
-          const publishedAt = item.time ? new Date(item.time * 1000).toISOString() : new Date().toISOString()
-
+          try { domain = new URL(item.url).hostname.replace(/^www\./, '') } catch {}
           return {
             title: item.title,
             summary: `Trending discussion on Hacker News with ${item.score ?? 0} points and ${item.descendants ?? 0} comments.`,
-            canonicalUrl,
+            canonicalUrl: normalizeCanonicalUrl(item.url),
             sourceName: 'Hacker News',
             sourceDomain: domain,
-            publishedAt,
-            category,
+            publishedAt: item.time ? new Date(item.time * 1000).toISOString() : new Date().toISOString(),
+            category: categorizeNews(item.title, ''),
             tags: ['trending', 'hackernews'],
             imageUrl: null,
             score: Number(item.score || 0),
@@ -448,16 +431,14 @@ export async function fetchNewsFromSources(): Promise<{
         } catch {
           return null
         }
-      })
-
-      const stories = await Promise.all(storyPromises)
-      for (const s of stories) {
-        if (s) allItems.push(s)
-      }
+      }))).filter((item): item is NonNullable<typeof item> => item !== null)
+    } catch (error) {
+      errors.push(`Hacker News fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
+      return []
     }
-  } catch (err: any) {
-    errors.push(`Hacker News fetch failed: ${err.message}`)
-  }
+  })()
+
+  const allItems = (await Promise.all([devTask, githubTask, hackerNewsTask])).flat()
 
   // In-memory Deduplication across sources
   const seenUrls = new Set<string>()
@@ -472,7 +453,7 @@ export async function fetchNewsFromSources(): Promise<{
 
   return {
     items: uniqueItems,
-    sourcesQueried,
+    sourcesQueried: 3,
     errors,
   }
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { describe, expect, it } from 'vitest'
-import { categorizeNews, getDeveloperNews, normalizeCanonicalUrl, parseNewsQuery } from './news'
+import { describe, expect, it, vi } from 'vitest'
+import { categorizeNews, fetchNewsFromSources, getDeveloperNews, normalizeCanonicalUrl, parseNewsQuery } from './news'
 
 describe('developer news normalization and categorization', () => {
   it('normalizes canonical URLs by stripping tracking parameters', () => {
@@ -129,5 +129,19 @@ describe('news query validation', () => {
     expect(filter.split(',')).toHaveLength(2)
     expect(filter).not.toMatch(/[()*=]/)
     expect(filter).toBe('title.ilike.%reactstatus.eq.ACTIVE%,summary.ilike.%reactstatus.eq.ACTIVE%')
+  })
+})
+
+describe('external news availability', () => {
+  it('returns an empty, explicit source-error result when every external source is offline', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
+    try {
+      const result = await fetchNewsFromSources()
+      expect(result.sourcesQueried).toBe(3)
+      expect(result.items).toEqual([])
+      expect(result.errors).toHaveLength(3)
+    } finally {
+      fetchMock.mockRestore()
+    }
   })
 })
