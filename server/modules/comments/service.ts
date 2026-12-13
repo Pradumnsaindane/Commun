@@ -7,7 +7,7 @@ import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
   deleteComment as deleteCommentRepo,
-  findCommentAuthor,
+  findCommentParent,
   insertComment,
   listCommentsForPost,
   updateComment as updateCommentRepo,
@@ -71,6 +71,13 @@ export async function createComment(request: Request) {
     .maybeSingle()
   if (!isActiveProfile(profile)) return failure('Complete your profile before commenting.', 403)
 
+  const parent = parsed.data.parentId
+    ? (await findCommentParent(supabase, parsed.data.parentId)).data
+    : null
+  if (parsed.data.parentId && (!parent || parent.is_removed || parent.post_id !== parsed.data.postId)) {
+    return failure('That comment can no longer be replied to.', 422)
+  }
+
   const { data, error } = await insertComment(supabase, {
     postId: parsed.data.postId,
     authorId: user.id,
@@ -81,11 +88,11 @@ export async function createComment(request: Request) {
 
   const { data: post } = await findPostNotificationTarget(supabase, parsed.data.postId)
   const recipientId = parsed.data.parentId
-    ? (await findCommentAuthor(supabase, parsed.data.parentId)).data?.author_id
+    ? parent?.author_id
     : post?.author_id
 
   if (recipientId) {
-    await createNotification(supabase, {
+    await createNotification({
       recipientId,
       actorId: user.id,
       type: parsed.data.parentId ? 'REPLY' : 'COMMENT',
@@ -100,7 +107,7 @@ export async function createComment(request: Request) {
     const { data: mentioned } = await supabase.from('profiles').select('id').in('username', mentions)
     for (const mention of mentioned ?? []) {
       if (mention.id === user.id) continue
-      await createNotification(supabase, {
+      await createNotification({
         recipientId: mention.id,
         actorId: user.id,
         type: 'MENTION',

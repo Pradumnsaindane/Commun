@@ -1,6 +1,6 @@
 # Deployment guide
 
-The root directory is the deployable Next.js application. The default Vercel presets work with the scripts in `package.json`; no separate API deployment is required.
+The root directory is the deployable Next.js application. The selected production target is AWS Amplify Hosting with Supabase retained for Auth, Postgres, Storage, and Realtime. Use [`docs/aws-amplify-deployment.md`](aws-amplify-deployment.md) for current hosting steps and [`docs/supabase-production-setup.md`](supabase-production-setup.md) for database setup. The Vercel-specific steps later in this document are retained as legacy reference; do not use them for the Amplify deployment.
 
 ## 1. Environment variables
 

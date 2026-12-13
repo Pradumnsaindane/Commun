@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { createAdminClient, notifyUser, writeAudit } from '@/lib/admin'
 import { requireRole } from '@/server/http/auth'
 import { failure, success } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import {
   findContentAuthor,
   findReport,
@@ -62,7 +63,7 @@ export async function actOnModerationReport(request: Request, params: { id: stri
   const { context, error } = await requireRole('moderator')
   if (error) return error
 
-  const parsed = actionSchema.safeParse(await request.json().catch(() => null))
+  const parsed = actionSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid action.', 422)
 
   const { id } = params

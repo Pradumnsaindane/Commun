@@ -132,6 +132,11 @@ enforce the authenticated user and database RLS in server routes and Supabase.
 
 ## Database and auth release gate
 
+Use [`supabase-production-setup.md`](supabase-production-setup.md) for the
+full migration, RLS, auth, staging verification, and first administrator
+procedure. The migration baseline was reconstructed from repository code and
+has not been reconciled against the existing hosted production catalog.
+
 1. Create or identify a **separate staging Supabase project**. Inspect its
    migration ledger and schema read-only before applying migrations.
 2. Apply the repository migrations to staging in timestamp order. Do not run

@@ -35,6 +35,13 @@ export async function createDiscussion(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Sign in required.', 401)
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('status')
+    .eq('id', user.id)
+    .maybeSingle()
+  if (profile?.status !== 'ACTIVE') return failure('Complete your profile before starting a discussion.', 403)
+
   const parsed = discussionSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Enter a valid title and discussion.', 400)
 

@@ -57,7 +57,7 @@ export async function togglePostInteraction(request: Request) {
   if (!removing && action === 'like') {
     const { data: post } = await findPostNotificationTarget(supabase, postId)
     if (post) {
-      await createNotification(supabase, {
+      await createNotification({
         recipientId: post.author_id,
         actorId: user.id,
         type: 'LIKE',
@@ -103,6 +103,13 @@ export async function followDeveloper(request: Request) {
   if (!user) return failure('Authentication required', 401)
   if (parsed.data.followingId === user.id) return failure('You cannot follow yourself', 409)
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('status')
+    .eq('id', user.id)
+    .maybeSingle()
+  if (!isActiveProfile(profile)) return failure('Complete your profile before following developers.', 403)
+
   const { data: target } = await findFollowTarget(supabase, parsed.data.followingId)
   if (!target) return failure('Developer not found', 404)
 
@@ -110,7 +117,7 @@ export async function followDeveloper(request: Request) {
   if (error?.code === '23505') return failure('Already following', 409)
   if (error) return failure('Could not follow developer', 500)
 
-  await createNotification(supabase, {
+  await createNotification({
     recipientId: parsed.data.followingId,
     actorId: user.id,
     type: 'FOLLOW',

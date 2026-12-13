@@ -1,5 +1,10 @@
 # Phase 11M — Hosted Staging Provisioning
 
+> Historical Vercel-oriented staging plan. The selected deployment target is now
+> AWS Amplify. Use `docs/aws-amplify-deployment.md` and
+> `docs/supabase-production-setup.md` for current instructions; do not follow
+> the Vercel provisioning section below for the selected hosting setup.
+
 Date: 2026-11-27
 Status: **repository preparation COMPLETE; hosted provisioning BLOCKED**.
 No hosted project was linked, migrated, deployed, queried, or written to.

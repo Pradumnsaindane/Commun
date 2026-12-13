@@ -4,6 +4,7 @@ import { logServer } from '@/lib/logger'
 import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import { insertFeedback, insertProductEvent } from '@/server/repositories/product-telemetry'
 
 const eventSchema = z.object({
@@ -26,7 +27,7 @@ export async function recordProductEvent(request: Request) {
   const context = await getAuthContext()
   if (!context) return failure('Authentication required.', 401)
 
-  const parsed = eventSchema.safeParse(await request.json().catch(() => null))
+  const parsed = eventSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid event.', 422)
 
   const { error } = await insertProductEvent(await createClient(), {
@@ -55,7 +56,7 @@ export async function submitFeedback(request: Request) {
     })
   }
 
-  const parsed = feedbackSchema.safeParse(await request.json().catch(() => null))
+  const parsed = feedbackSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Add at least 10 characters of feedback.', 422)
 
   const { error } = await insertFeedback(await createClient(), {

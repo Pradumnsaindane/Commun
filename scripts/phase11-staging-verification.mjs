@@ -4,7 +4,7 @@
  *
  * SAFETY GATES (all must pass before any hosted network request):
  *   1. checkStagingIdentity(process.env) — explicit staging ref, URL match,
- *      non-production ref, non-local keys, dedicated Vercel project, and two
+ *      non-production ref, non-local keys, dedicated hosting app, and two
  *      non-seed test accounts.
  *   2. PHASE11_STAGING_ALLOW_WRITES=1 — explicit opt-in for test-row writes.
  *
@@ -16,7 +16,8 @@
  * Required environment (supplied securely by the operator, never committed):
  *   PHASE11_STAGING_CONFIRMED=yes
  *   PHASE11_STAGING_PROJECT_REF=<20-char staging ref>
- *   PHASE11_STAGING_VERCEL_PROJECT=<dedicated project name containing "staging">
+ *   PHASE11_STAGING_HOSTING_PROVIDER=amplify
+ *   PHASE11_STAGING_HOSTING_APP=<dedicated app name containing "staging">
  *   NEXT_PUBLIC_APP_ENV=staging
  *   NEXT_PUBLIC_SUPABASE_URL=https://<staging-ref>.supabase.co
  *   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<staging anon/publishable key>
