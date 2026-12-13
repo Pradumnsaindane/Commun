@@ -1,25 +1,27 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
-import './agentforge.css'
+import './commun.css'
+import './commun-workspace.css'
+import './commun-classic.css'
 import { AppShell } from '@/components/layout/app-shell'
 import { geistMono, geistSans } from '@/lib/fonts'
 
 export const metadata: Metadata = {
   title: {
-    default: 'AgentForge — The Code Editor for AI Agents',
-    template: '%s — AgentForge',
+    default: 'Commun.dev — Make something. Learn out loud.',
+    template: '%s — Commun.dev',
   },
-  description: 'Build, orchestrate, and deploy intelligent AI agents from a unified developer workspace.',
+  description: 'Share code, find your people, learn in public, and build together on Commun.dev.',
   openGraph: {
     type: 'website',
-    siteName: 'AgentForge',
-    title: 'AgentForge — The Code Editor for AI Agents',
-    description: 'Build, orchestrate, and deploy intelligent AI agents from one developer workspace.',
+    siteName: 'Commun.dev',
+    title: 'Commun.dev — Make something. Learn out loud.',
+    description: 'A community for developers to share code, find collaborators, and learn together.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AgentForge — The Code Editor for AI Agents',
-    description: 'A product preview for the AI agent developer workspace.',
+    title: 'Commun.dev — A community for people who build',
+    description: 'Share what you are building and learn alongside other developers.',
   },
 }
 

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { AgentForgeAuth } from '@/components/agentforge/auth'
+import { AuthPages } from '@/components/auth/auth-forms'
 
 export const metadata: Metadata = { title: 'Sign in' }
 
 export default function LoginPage() {
-  return <AgentForgeAuth mode="login" />
+  return <AuthPages type="login" />
 }

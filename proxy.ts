@@ -9,22 +9,19 @@ import {
 const protectedPaths = [
   '/app',
   '/dashboard',
-  '/projects',
   '/tasks',
   '/calendar',
   '/meetings',
   '/notes',
   '/knowledge',
-  '/learning',
   '/analytics',
-  '/profile',
+  '/profile/me',
   '/settings',
   '/saved',
   '/notifications',
   '/feed',
   '/compose',
   '/write',
-  '/community',
   '/moderation',
   '/admin',
 ]
@@ -47,6 +44,12 @@ export async function proxy(request: NextRequest) {
   // behaviour treated `.env.example` placeholders as configured and either
   // performed pointless DNS lookups or let requests continue after an error.
   if (!hasSupabaseConfiguration()) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'The data service is not configured.' },
+        { status: 503, headers: { 'cache-control': 'no-store' } }
+      )
+    }
     return isProtected ? loginRedirect() : response
   }
 
@@ -74,10 +77,16 @@ export async function proxy(request: NextRequest) {
     }
 
     if (authPaths.includes(pathname) && user) {
-      return NextResponse.redirect(new URL('/app/overview', request.url))
+      return NextResponse.redirect(new URL('/feed', request.url))
     }
   } catch (err) {
     console.error('Proxy auth check error:', err)
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'The authentication service is temporarily unavailable.' },
+        { status: 503, headers: { 'cache-control': 'no-store' } }
+      )
+    }
     // A failed auth check must not expose protected pages. Public pages keep
     // rendering so an outage does not take down the entire marketing surface.
     if (isProtected) return loginRedirect()

@@ -1,5 +1,5 @@
-import { AgentForgeCommunityPage } from '@/components/agentforge/site'
+import { redirect } from 'next/navigation'
 
 export default function CommunityPage() {
-  return <AgentForgeCommunityPage />
+  redirect('/explore')
 }

@@ -27,6 +27,7 @@ const discussions: SocialNavItem = {
   status: 'live',
   href: '/discussions',
 }
+const learning: SocialNavItem = { label: 'Learning', status: 'live', href: '/learning' }
 const communities: SocialNavItem = {
   label: 'Communities',
   status: 'soon',
@@ -34,8 +35,8 @@ const communities: SocialNavItem = {
 }
 const projects: SocialNavItem = {
   label: 'Projects',
-  status: 'soon',
-  description: 'Project showcases are in development.',
+  status: 'live',
+  href: '/projects',
 }
 const jobs: SocialNavItem = {
   label: 'Jobs',
@@ -48,13 +49,14 @@ export const marketingNav: SocialNavItem[] = [
   feed,
   explore,
   articles,
+  learning,
   communities,
   projects,
   jobs,
 ]
 
 /** Authenticated shell navigation: discovery surfaces that work today. */
-export const appPrimaryNav: SocialNavItem[] = [feed, explore, articles, discussions]
+export const appPrimaryNav: SocialNavItem[] = [feed, explore, articles, discussions, projects, learning]
 
 /** Authenticated shell navigation: personal surfaces. */
 export const appLibraryNav: SocialNavItem[] = [
@@ -63,4 +65,4 @@ export const appLibraryNav: SocialNavItem[] = [
 ]
 
 /** Product areas that are announced but not yet available. */
-export const appInDevelopmentNav: SocialNavItem[] = [communities, projects, jobs]
+export const appInDevelopmentNav: SocialNavItem[] = [communities, jobs]

@@ -1,5 +1,5 @@
-import { AgentForgeAuth } from '@/components/agentforge/auth'
+import { AuthPages } from '@/components/auth/auth-forms'
 
 export default function ResetPasswordPage() {
-  return <AgentForgeAuth mode="reset" />
+  return <AuthPages type="reset" />
 }

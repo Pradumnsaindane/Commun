@@ -57,6 +57,8 @@ const REQUIRED_TABLES = [
   'provider_payments',
   'provider_ledger_entries',
   'provider_operations',
+  'community_projects',
+  'community_project_members',
 ]
 
 export { REQUIRED_TABLES }
@@ -124,11 +126,12 @@ export function checkStagingIdentity(env = process.env) {
   const refFormatOk = /^[a-z0-9]{20}$/.test(ref)
   add('staging project ref format', refFormatOk, ref ? `ref=${ref}` : 'ref missing')
 
-  const notProductionRef = Boolean(ref) && !BLOCKED_PRODUCTION_REFS.has(ref)
+  const isBlockedProductionRef = BLOCKED_PRODUCTION_REFS.has(ref)
+  const notProductionRef = Boolean(ref) && !isBlockedProductionRef
   add(
     'staging ref is not the previously linked (production) ref',
     notProductionRef,
-    notProductionRef ? 'distinct ref confirmed' : 'ref matches blocked production ref'
+    !ref ? 'ref missing' : isBlockedProductionRef ? 'ref matches blocked production ref' : 'distinct ref confirmed'
   )
 
   const url = value(env, 'NEXT_PUBLIC_SUPABASE_URL')

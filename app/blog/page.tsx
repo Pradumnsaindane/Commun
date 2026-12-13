@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { AgentForgeBlog } from '@/components/agentforge/site'
+import { CommunClassicBlog } from '@/components/commun/editorial-site'
 
-export const metadata: Metadata = { title: 'Field notes', description: 'Ideas for building reliable AI agent systems.' }
+export const metadata: Metadata = { title: 'Blog', description: 'Community field notes about sharing code, learning, and building projects together.' }
 
 export default function BlogPage() {
-  return <AgentForgeBlog />
+  return <CommunClassicBlog />
 }

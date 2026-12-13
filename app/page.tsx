@@ -1,18 +1,14 @@
 import type { Metadata } from 'next'
-import { AgentForgeHome } from '@/components/agentforge/site'
+import { CommunClassicHome } from '@/components/commun/editorial-site'
 
 /**
- * Public homepage: the developer-social marketing experience.
- *
- * The previous temporary maintenance page remains intact in
- * components/site/maintenance-page.tsx for rollback. To restore it, render
- * <MaintenancePage /> here instead.
+ * Public Commun.dev homepage.
  */
 export const metadata: Metadata = {
-  title: { absolute: 'AgentForge — The Code Editor for AI Agents' },
-  description: 'Build, orchestrate, and deploy intelligent AI agents from a unified developer workspace.',
+  title: { absolute: 'Commun.dev — Make something. Learn out loud.' },
+  description: 'Share code, find your people, learn in public, and build together on Commun.dev.',
 }
 
 export default function HomePage() {
-  return <AgentForgeHome />
+  return <CommunClassicHome />
 }

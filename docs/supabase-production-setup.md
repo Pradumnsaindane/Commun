@@ -65,7 +65,8 @@ Supabase dashboard and local CLI link metadata, then compare the remote ledger
 with the local migrations in filename order. A newly created empty project
 should have no application schema or migration history yet; the dry run should
 show the repository migrations, including
-`20261213000000_production_write_guards.sql`. If the project ref is unexpected,
+`20261213000000_production_write_guards.sql` and
+`20261213120000_commun_projects.sql`. If the project ref is unexpected,
 the remote history already has rows, or the plan differs from what you expect,
 stop and reconcile first.
 
@@ -109,6 +110,12 @@ in the Supabase dashboard:
   service-role client and provider callbacks write those records.
 - `public.is_active_user()` denies writes if the profile is not active or
   trusted `app_metadata.status` indicates suspension/deactivation.
+- The Commun project migration bootstraps a profile for new Auth users and
+  creates `community_projects` and `community_project_members`. Project owners
+  manage membership; project visibility and membership are enforced by RLS.
+- Public projects can be read without signing in. Private project details and
+  team membership require an owner or member session. The project owner is
+  added automatically when the project row is created.
 
 The newest migration adds `NOT VALID` same-parent constraints for comments and
 replies so it does not silently rewrite old rows. Before validating these
