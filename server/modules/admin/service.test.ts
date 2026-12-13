@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
   updateAuthUserMetadata: vi.fn(),
   listAuthUsers: vi.fn(),
   listAuditLogs: vi.fn(),
-  createAdminClient: vi.fn(() => ({ marker: 'admin-client' })),
+  profileEq: vi.fn(),
+  profileUpdate: vi.fn(),
+  profileFrom: vi.fn(),
+  createAdminClient: vi.fn(),
 }))
 
 vi.mock('@/server/http/auth', () => ({ requireRole: mocks.requireRole }))
@@ -34,6 +37,10 @@ function request(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.createAdminClient.mockReturnValue({ marker: 'admin-client', from: mocks.profileFrom })
+  mocks.profileFrom.mockImplementation(() => ({ update: mocks.profileUpdate }))
+  mocks.profileUpdate.mockImplementation(() => ({ eq: mocks.profileEq }))
+  mocks.profileEq.mockResolvedValue({ error: null })
   mocks.requireRole.mockResolvedValue({ context, error: null })
   mocks.writeAudit.mockResolvedValue(true)
   mocks.getAuthUser.mockResolvedValue({ data: { user: { id: targetId, app_metadata: { role: 'USER' } } } })

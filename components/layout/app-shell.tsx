@@ -146,6 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sessionResolved, setSessionResolved] = useState(false)
 
   const isPublicLanding = pathname === '/' || pathname === '/cinematic-demo' || pathname === '/cinematic-hero'
+  const isAgentForgeRoute = ['/about', '/blog', '/privacy', '/terms', '/download', '/community', '/contact'].includes(pathname) || pathname.startsWith('/app')
   const isStandaloneDemo = pathname === '/cinematic-hero' || pathname === '/cinematic-demo'
   const isAuthRoute = [
     '/login',
@@ -158,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthCallback = pathname.startsWith('/auth/')
 
   useEffect(() => {
-    if (isPublicLanding || isAuthRoute || isAuthCallback || isStandaloneDemo) return
+    if (isPublicLanding || isAgentForgeRoute || isAuthRoute || isAuthCallback || isStandaloneDemo) return
 
     const client = createClient()
     void client.auth.getUser().then(({ data: { user } }) => {
@@ -177,7 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         setUserProfile(null)
       }
     })
-  }, [pathname, isPublicLanding, isAuthRoute, isAuthCallback, isStandaloneDemo])
+  }, [pathname, isPublicLanding, isAgentForgeRoute, isAuthRoute, isAuthCallback, isStandaloneDemo])
 
   const handleLogout = async () => {
     setUserMenuOpen(false)
@@ -210,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [mobileMenuOpen, userMenuOpen])
 
-  if (isPublicLanding || isStandaloneDemo) {
+  if (isPublicLanding || isAgentForgeRoute || isStandaloneDemo) {
     return <div className="min-h-screen bg-background">{children}</div>
   }
 

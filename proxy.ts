@@ -7,6 +7,7 @@ import {
 } from '@/lib/env'
 
 const protectedPaths = [
+  '/app',
   '/dashboard',
   '/projects',
   '/tasks',
@@ -73,7 +74,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (authPaths.includes(pathname) && user) {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
+      return NextResponse.redirect(new URL('/app/overview', request.url))
     }
   } catch (err) {
     console.error('Proxy auth check error:', err)

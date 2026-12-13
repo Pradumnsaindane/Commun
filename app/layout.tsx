@@ -1,34 +1,30 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './agentforge.css'
 import { AppShell } from '@/components/layout/app-shell'
 import { geistMono, geistSans } from '@/lib/fonts'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://commun.com'),
   title: {
-    default: 'Commun.dev — Discover. Connect. Create. Collaborate. Earn.',
-    template: '%s — Commun.dev',
+    default: 'AgentForge — The Code Editor for AI Agents',
+    template: '%s — AgentForge',
   },
-  description:
-    'A global developer community to discover developers, share code, publish technical knowledge, showcase projects, and find your next opportunity.',
-  alternates: { canonical: '/' },
+  description: 'Build, orchestrate, and deploy intelligent AI agents from a unified developer workspace.',
   openGraph: {
     type: 'website',
-    siteName: 'Commun',
-    title: 'Commun.dev — Where developers connect, build, and grow together',
-    description:
-      'Discover developers, share code, publish technical articles, showcase projects, and find your community.',
+    siteName: 'AgentForge',
+    title: 'AgentForge — The Code Editor for AI Agents',
+    description: 'Build, orchestrate, and deploy intelligent AI agents from one developer workspace.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Commun.dev — Where developers connect, build, and grow together',
-    description:
-      'A global developer community for technical publishing, collaboration, and opportunity.',
+    title: 'AgentForge — The Code Editor for AI Agents',
+    description: 'A product preview for the AI agent developer workspace.',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#FFFFFF',
+  themeColor: '#EDE7DE',
   width: 'device-width',
   initialScale: 1,
 }
