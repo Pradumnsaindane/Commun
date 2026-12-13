@@ -31,7 +31,7 @@ Explicit placeholders (they render honest empty/unavailable states rather than f
 | Payments | Stripe Checkout, Billing Portal, Connect, signed webhooks |
 | Rate limiting | Upstash Redis with an in-process fallback when unconfigured |
 | Tests | Vitest |
-| Deployment | Vercel-compatible root Next.js app |
+| Deployment | AWS Amplify Hosting for Next.js; Supabase remains the backend |
 
 ## Design system
 
@@ -91,6 +91,8 @@ npm run test:smoke  # HTTP smoke script against a running deployment
 - `ARCHITECTURE.md` — application boundaries and request lifecycle
 - `docs/api-contracts.md` — canonical endpoints and frontend API conventions
 - `docs/deployment.md` — environment, preflight, deployment, and rollback notes
+- `docs/aws-amplify-deployment.md` — AWS Amplify app deployment with Supabase retained as backend
+- `docs/supabase-production-setup.md` — staging-first Supabase project, migration, RLS, Auth, and first-admin instructions
 - `docs/engineering-report.md` — completed/partial/not implemented/blocked status
 - `PRODUCTION.md` — production security and payment notes
 - `docs/phase-0-audit-and-transformation-plan.md` — original transformation plan

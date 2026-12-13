@@ -8,6 +8,7 @@ import { enforceRateLimit } from '@/lib/rate-limit'
 import { cancelPhonePeSubscription, initiatePhonePeRefund, PhonePeApiError } from '@/lib/phonepe/client'
 import { phonePeConfig } from '@/lib/phonepe/config'
 import { failure, success, type ServiceResult } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import {
   findProviderPaymentById,
   findProviderSubscriptionById,
@@ -28,7 +29,7 @@ export async function cancelPhonePeMembership(
   const config = phonePeConfig()
   if (!config) return failure('PhonePe payments are not configured on this deployment.', 503)
 
-  const parsed = cancelRequestSchema.safeParse(await request.json().catch(() => null))
+  const parsed = cancelRequestSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid cancellation request.', 422)
 
   const admin = createAdminClient()
@@ -77,7 +78,7 @@ export async function requestPhonePeRefund(
   context: AuthContext,
 ): Promise<ServiceResult<{ merchantRefundId: string; state: string }>> {
   if (context.status !== 'ACTIVE') return failure('Your account must be active to request a refund.', 403)
-  const parsed = refundRequestSchema.safeParse(await request.json().catch(() => null))
+  const parsed = refundRequestSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid refund request.', 422)
 
   const config = phonePeConfig()

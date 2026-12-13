@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { TRUSTED_NOTIFICATION_TYPES, type TrustedNotificationType } from '@/lib/security-validation'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 type NotificationInput = {
   recipientId: string
@@ -30,10 +31,21 @@ export function parseNotificationPage(url: URL) {
   }
 }
 
-export async function createNotification(supabase: SupabaseClient, input: NotificationInput) {
+export async function createNotification(
+  input: NotificationInput,
+  writer?: SupabaseClient | null
+) {
   if (input.recipientId === input.actorId) return
 
-  const { error } = await supabase.from('notifications').upsert(
+  const trustedWriter = writer === undefined ? createAdminClient() : writer
+  if (!trustedWriter) {
+    console.error('Notification write skipped: service-role client is not configured', {
+      type: input.type,
+    })
+    return
+  }
+
+  const { error } = await trustedWriter.from('notifications').upsert(
     {
       recipient_id: input.recipientId,
       actor_id: input.actorId,

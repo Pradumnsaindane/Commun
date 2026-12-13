@@ -3,6 +3,7 @@ import { createAdminClient, writeAudit } from '@/lib/admin'
 import { ROLES, STATUSES } from '@/lib/auth'
 import { requireRole } from '@/server/http/auth'
 import { failure, success } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import { getAuthUser, listAuditLogs, listAuthUsers, updateAuthUserMetadata } from '@/server/repositories/admin'
 
 const pageSchema = z.coerce.number().int().min(1).max(100).catch(1)
@@ -43,7 +44,7 @@ export async function updateAdminUser(request: Request) {
   const { context, error } = await requireRole('admin')
   if (error) return error
 
-  const parsed = userSchema.safeParse(await request.json().catch(() => null))
+  const parsed = userSchema.safeParse(await readJson(request))
   if (
     !parsed.success ||
     parsed.data.userId === context.user.id ||
@@ -62,8 +63,29 @@ export async function updateAdminUser(request: Request) {
     ...(parsed.data.role ? { role: parsed.data.role } : {}),
     ...(parsed.data.status ? { status: parsed.data.status } : {}),
   }
+
+  // Keep the profile table's active flag in lockstep with the trusted auth
+  // metadata. The SQL write guard checks both, so a suspended account with an
+  // old JWT cannot continue mutating data through direct PostgREST calls.
+  if (parsed.data.status) {
+    const { error: profileStatusError } = await db
+      .from('profiles')
+      .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
+      .eq('id', parsed.data.userId)
+    if (profileStatusError) {
+      return failure('Unable to synchronize the account status. No auth metadata was changed.', 500)
+    }
+  }
+
   const { error: updateError } = await updateAuthUserMetadata(db, parsed.data.userId, metadata)
-  if (updateError) return failure('Unable to update user.', 400)
+  if (updateError) {
+    return failure(
+      parsed.data.status
+        ? 'Profile status was synchronized, but auth metadata could not be updated. Retry this change.'
+        : 'Unable to update user.',
+      400
+    )
+  }
 
   const actions: string[] = []
   if (parsed.data.role) actions.push('ROLE_CHANGED')

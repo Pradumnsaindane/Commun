@@ -1,11 +1,8 @@
 import type { Metadata } from 'next'
-import { CommunLoginAdapter } from '@/components/auth/commun-login-adapter'
+import { AgentForgeAuth } from '@/components/agentforge/auth'
 
-export const metadata: Metadata = {
-  title: 'Log in | Commun',
-  description: 'Log in to continue where you left off on Commun.',
-}
+export const metadata: Metadata = { title: 'Sign in' }
 
 export default function LoginPage() {
-  return <CommunLoginAdapter />
+  return <AgentForgeAuth mode="login" />
 }

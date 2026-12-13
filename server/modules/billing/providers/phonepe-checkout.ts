@@ -12,6 +12,7 @@ import {
 } from '@/lib/phonepe/client'
 import { phonePeConfig } from '@/lib/phonepe/config'
 import { failure, success, type ServiceResult } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import { findMembership } from '@/server/repositories/billing'
 import {
   findActiveProviderSubscription,
@@ -34,7 +35,7 @@ export async function createPhonePeCheckout(
   const config = phonePeConfig()
   if (!config) return failure('PhonePe payments are not configured on this deployment.', 503)
 
-  const parsed = checkoutRequestSchema.safeParse(await request.json().catch(() => null))
+  const parsed = checkoutRequestSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid checkout request.', 422)
 
   const creatorId = parsed.data.creatorId

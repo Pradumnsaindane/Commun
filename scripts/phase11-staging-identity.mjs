@@ -24,9 +24,19 @@ const PLACEHOLDER_MARKERS = [
 ]
 
 const REQUIRED_TABLES = [
+  'topics',
   'profiles',
   'posts',
+  'post_topics',
+  'post_likes',
+  'post_saves',
+  'follows',
   'comments',
+  'post_media',
+  'post_reposts',
+  'user_skills',
+  'user_experience',
+  'user_education',
   'notifications',
   'reports',
   'audit_logs',
@@ -40,6 +50,13 @@ const REQUIRED_TABLES = [
   'product_events',
   'billing_customers',
   'stripe_webhook_events',
+  'billing_plans',
+  'provider_creator_accounts',
+  'provider_subscriptions',
+  'provider_payment_events',
+  'provider_payments',
+  'provider_ledger_entries',
+  'provider_operations',
 ]
 
 export { REQUIRED_TABLES }
@@ -150,12 +167,14 @@ export function checkStagingIdentity(env = process.env) {
   }
   add('public app URL is HTTPS and not production', appUrlOk, appUrlOk ? `host=${hostOf(appUrl)}` : 'missing/HTTP/production host')
 
-  const vercelProject = value(env, 'PHASE11_STAGING_VERCEL_PROJECT')
-  const vercelOk = vercelProject.toLowerCase().includes('staging')
+  const hostingProvider = value(env, 'PHASE11_STAGING_HOSTING_PROVIDER').toLowerCase() ||
+    (value(env, 'PHASE11_STAGING_VERCEL_PROJECT') ? 'vercel' : '')
+  const hostingApp = value(env, 'PHASE11_STAGING_HOSTING_APP') || value(env, 'PHASE11_STAGING_VERCEL_PROJECT')
+  const hostingOk = ['amplify', 'vercel'].includes(hostingProvider) && hostingApp.toLowerCase().includes('staging')
   add(
-    'dedicated Vercel staging project declared',
-    vercelOk,
-    vercelOk ? `project=${vercelProject}` : 'missing or not staging-specific'
+    'dedicated staging hosting app declared',
+    hostingOk,
+    hostingOk ? `${hostingProvider} app=${hostingApp}` : 'set provider to amplify or vercel and an app name containing staging'
   )
 
   const aEmail = value(env, 'PHASE11_STAGING_USER_A_EMAIL')
@@ -179,6 +198,6 @@ export function checkStagingIdentity(env = process.env) {
   return {
     results,
     ok: results.every((r) => r.status === 'PASS'),
-    context: { ref, url, appUrl, vercelProject },
+    context: { ref, url, appUrl, hostingProvider, hostingApp },
   }
 }

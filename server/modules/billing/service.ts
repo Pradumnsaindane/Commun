@@ -14,6 +14,7 @@ import { enforceRateLimit } from '@/lib/rate-limit'
 import { canBill, getStripe, siteUrl } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import { createPhonePeCheckout } from '@/server/modules/billing/providers/phonepe'
 import {
   findBillingCustomer,
@@ -45,7 +46,7 @@ export async function createCheckout(request: Request) {
   // Stripe remains the default and its original request path is unchanged.
   if (!canBill()) return failure('Payments are not configured on this deployment.', 503)
 
-  const parsed = checkoutRequestSchema.safeParse(await request.json().catch(() => null))
+  const parsed = checkoutRequestSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid checkout request.', 422)
 
   const creatorId = parsed.data.creatorId

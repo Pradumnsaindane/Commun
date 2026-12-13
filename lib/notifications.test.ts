@@ -21,11 +21,11 @@ describe('createNotification', () => {
     const upsert = vi.fn()
     const supabase = { from: vi.fn(() => ({ upsert })) }
 
-    await createNotification(supabase as never, {
+    await createNotification({
       recipientId: 'user-1',
       actorId: 'user-1',
       type: 'LIKE',
-    })
+    }, supabase as never)
 
     expect(supabase.from).not.toHaveBeenCalled()
     expect(upsert).not.toHaveBeenCalled()
@@ -36,12 +36,12 @@ describe('createNotification', () => {
     const upsert = vi.fn().mockResolvedValue({ error: null })
     const supabase = { from: vi.fn(() => ({ upsert })) }
 
-    await createNotification(supabase as never, {
+    await createNotification({
       recipientId: 'user-1',
       actorId: 'user-2',
       type: 'FOLLOW',
       entityId: 'user-2',
-    })
+    }, supabase as never)
 
     expect(upsert).toHaveBeenCalledWith(
       {
@@ -62,7 +62,7 @@ describe('createNotification', () => {
     const supabase = { from: vi.fn(() => ({ upsert })) }
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    await createNotification(supabase as never, { recipientId: 'user-1', actorId: 'user-2', type: 'MENTION' })
+    await createNotification({ recipientId: 'user-1', actorId: 'user-2', type: 'MENTION' }, supabase as never)
 
     expect(error).toHaveBeenCalledWith('Notification write failed', { code: '23503' })
     error.mockRestore()

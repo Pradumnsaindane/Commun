@@ -1,2 +1,5 @@
-import { AuthPages } from '@/components/auth/auth-forms'
-export default function VerifyEmailPage() { return <AuthPages type="verify" /> }
+import { AgentForgeAuth } from '@/components/agentforge/auth'
+
+export default function VerifyEmailPage() {
+  return <AgentForgeAuth mode="verify" />
+}

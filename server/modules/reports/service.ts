@@ -3,6 +3,7 @@ import { canPublish, getAuthContext } from '@/lib/auth'
 import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
+import { readJson } from '@/server/http/response'
 import { findReportTarget, insertReport, listReportsByReporter } from '@/server/repositories/reports'
 
 const reportSchema = z.object({
@@ -31,7 +32,7 @@ export async function submitReport(request: Request) {
     })
   }
 
-  const parsed = reportSchema.safeParse(await request.json().catch(() => null))
+  const parsed = reportSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Please provide a valid report.', 422)
 
   const supabase = await createClient()

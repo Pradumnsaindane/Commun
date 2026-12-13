@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { SocialLandingPage } from '@/components/social/landing-page'
+import { AgentForgeHome } from '@/components/agentforge/site'
 
 /**
  * Public homepage: the developer-social marketing experience.
@@ -9,12 +9,10 @@ import { SocialLandingPage } from '@/components/social/landing-page'
  * <MaintenancePage /> here instead.
  */
 export const metadata: Metadata = {
-  title: { absolute: 'Commun.dev — Where developers connect, build, and grow together' },
-  description:
-    'Discover developers, share your code, publish technical knowledge, showcase your projects, and find your community in one place.',
-  alternates: { canonical: '/' },
+  title: { absolute: 'AgentForge — The Code Editor for AI Agents' },
+  description: 'Build, orchestrate, and deploy intelligent AI agents from a unified developer workspace.',
 }
 
 export default function HomePage() {
-  return <SocialLandingPage />
+  return <AgentForgeHome />
 }

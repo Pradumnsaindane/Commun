@@ -37,7 +37,7 @@ export async function createPost(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required.', 401)
 
-  const payload = await readJson(request)
+  const payload = await readJson(request, 256 * 1024)
   if (payload === null) return failure('Invalid JSON.', 422)
 
   const { data: profile } = await supabase
@@ -92,7 +92,7 @@ export async function updatePost(slug: string, request: Request) {
   if (!existing) return failure('Article not found.', 404)
   if (existing.author_id !== user.id) return failure('You cannot edit this article.', 403)
 
-  const payload = await readJson(request)
+  const payload = await readJson(request, 256 * 1024)
   if (payload === null) return failure('Invalid JSON.', 422)
   const parsed = postInputSchema.safeParse(payload)
   if (!parsed.success) return failure('Please check the article fields.', 422)

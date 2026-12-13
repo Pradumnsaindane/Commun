@@ -53,8 +53,12 @@ export async function insertComment(
     .single()
 }
 
-export async function findCommentAuthor(supabase: SupabaseClient, commentId: string) {
-  return supabase.from('comments').select('author_id').eq('id', commentId).maybeSingle()
+export async function findCommentParent(supabase: SupabaseClient, commentId: string) {
+  return supabase
+    .from('comments')
+    .select('author_id,post_id,is_removed')
+    .eq('id', commentId)
+    .maybeSingle()
 }
 export async function updateComment(
   supabase: SupabaseClient,

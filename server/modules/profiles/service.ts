@@ -114,6 +114,7 @@ export async function updateOwnProfile(request: Request) {
 export async function finalizeProfile(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required.', 401)
+  if (!user.email_confirmed_at) return failure('Verify your email before completing your profile.', 403)
 
   const body = await readJson(request)
   if (body === null) return failure('Invalid request.', 422)
