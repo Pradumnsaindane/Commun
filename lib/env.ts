@@ -336,7 +336,7 @@ export function hasServiceRoleConfiguration(env: EnvLike = process.env): boolean
 }
 
 export function hasUpstashConfiguration(env: EnvLike = process.env): boolean {
-  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL
-  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN
   return isConfiguredValue(url) && /^https:\/\//i.test(url) && isConfiguredValue(token)
 }

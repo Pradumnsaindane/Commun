@@ -27,7 +27,7 @@ Configuration rules:
 - Configure Supabase Site URL and redirect allowlist with exact origins before testing auth.
 - Configure the Stripe webhook endpoint to `https://<origin>/api/webhooks/stripe` and subscribe to the checkout/completion, subscription lifecycle, account, full-refund, and dispute events handled by `app/api/webhooks/stripe/route.ts`.
 - Billing actions return HTTP 503 and hide purchase controls when Stripe variables are missing or still contain `.env.example` placeholders.
-- Placeholder detection lives in `lib/env.ts`. Rate limiting falls back to an in-process window when KV is unconfigured or still points at `your-kv.upstash.io`.
+- Placeholder detection lives in `lib/env.ts`. The in-process rate-limit fallback is local-development only; staging and production return HTTP 503 for rate-limited actions if shared KV is missing or unavailable.
 - Protected pages fail closed (redirect to `/login`) when Supabase is unconfigured or an auth check fails.
 
 ## 2. Preflight checks

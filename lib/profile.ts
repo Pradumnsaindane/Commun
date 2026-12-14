@@ -10,7 +10,16 @@ import { z } from 'zod'
  * fields were skipped.
  */
 
-export const PROFILE_NEW_COLUMNS = ['headline', 'location', 'cover_image_path', 'portfolio_url', 'skills', 'technologies'] as const
+export const PROFILE_NEW_COLUMNS = [
+  'headline',
+  'location',
+  'cover_image_path',
+  'portfolio_url',
+  'skills',
+  'technologies',
+  'email',
+  'technical_background',
+] as const
 
 export const MAX_LIST_ITEMS = 20
 export const MAX_LIST_ITEM_LENGTH = 40
@@ -22,9 +31,21 @@ const username = z
   .max(24, 'Usernames can be at most 24 characters.')
   .regex(/^[a-zA-Z0-9_]+$/, 'Use letters, numbers, and underscores only.')
 
+export const profileCreationSchema = z.object({
+  displayName: z.string().trim().min(2, 'Enter your name.').max(80),
+  username: username,
+  email: z.string().trim().email('Enter a valid email address.').max(120),
+  bio: z.string().trim().max(600).optional().default(''),
+  technicalBackground: z.string().trim().max(1000).optional().default(''),
+})
+
+export type ProfileCreationInput = z.infer<typeof profileCreationSchema>
+
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(2, 'Enter your name.').max(80).optional(),
   username: username.optional(),
+  email: z.string().trim().email('Enter a valid email address.').max(120).optional(),
+  technicalBackground: z.string().trim().max(1000).optional(),
   headline: z.string().trim().max(120).optional(),
   bio: z.string().trim().max(600).optional(),
   location: z.string().trim().max(120).optional(),
@@ -43,6 +64,8 @@ export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>
 export const finalizeProfileSchema = z.object({
   displayName: z.string().trim().min(2, 'Enter your name.').max(80),
   username,
+  email: z.string().trim().email('Enter a valid email address.').max(120).optional(),
+  technicalBackground: z.string().trim().max(1000).optional().default(''),
   bio: z.string().trim().max(600).optional().default(''),
   headline: z.string().trim().max(120).optional().default(''),
   github: z.string().trim().max(120).optional().default(''),

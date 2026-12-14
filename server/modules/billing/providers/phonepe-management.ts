@@ -36,6 +36,7 @@ export async function cancelPhonePeMembership(
   if (!admin) return failure('Payments are not configured on this deployment.', 503)
 
   const limit = await enforceRateLimit(`billing-cancel:${context.user.id}`, 'billing-cancel', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const subscriptions = await listProviderSubscriptionsForSubscriber(admin, context.user.id)
@@ -87,6 +88,7 @@ export async function requestPhonePeRefund(
   if (!admin) return failure('Payments are not configured on this deployment.', 503)
 
   const limit = await enforceRateLimit(`billing-refund:${context.user.id}`, 'billing-refund', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const payment = await findProviderPaymentById(admin, parsed.data.paymentId)

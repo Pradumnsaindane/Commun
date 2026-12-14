@@ -1,0 +1,227 @@
+.commun-pricing-04 {
+  position: relative;
+  background: hsl(var(--surface-hover) / 0.4);
+}
+
+.commun-pricing-04-fallback {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 96px 40px;
+  text-align: center;
+}
+
+.commun-pricing-eyebrow {
+  margin: 0 0 18px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--accent));
+}
+
+.commun-pricing-title {
+  margin: 0 0 16px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(36px, 4.6vw, 60px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: hsl(var(--foreground));
+}
+
+.commun-pricing-lede {
+  max-width: 560px;
+  margin: 0 auto 48px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: hsl(var(--foreground) / 0.72);
+}
+
+.commun-pricing-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.commun-pricing-card {
+  display: flex;
+  min-height: 260px;
+  flex-direction: column;
+  border: 1px solid hsl(var(--border));
+  border-radius: 22px;
+  background: hsl(var(--surface));
+  padding: 30px 28px;
+}
+
+.commun-pricing-card h3 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: hsl(var(--foreground));
+}
+
+.commun-pricing-card p {
+  margin: 0 0 28px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: hsl(var(--foreground) / 0.72);
+}
+
+.commun-pricing-card a,
+.commun-pricing-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  border-radius: 999px;
+  background: hsl(var(--accent));
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: hsl(var(--accent-foreground));
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.commun-pricing-card a:hover,
+.commun-pricing-link:hover {
+  background: hsl(var(--accent-hover));
+  transform: translateY(-1px);
+}
+
+.commun-pricing-fineprint {
+  max-width: 720px;
+  margin: 28px auto 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: hsl(var(--foreground) / 0.72);
+}
+
+.commun-pricing-04-generated {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.commun-pricing-04[data-adapted='true'] .commun-pricing-04-generated {
+  max-height: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.commun-pricing-04[data-adapted='true'] .commun-pricing-04-fallback {
+  display: none;
+}
+
+/* Adapt the untouched generated component to the Commun.dev palette. */
+.commun-pricing-04 .pricing-04 {
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+
+.commun-pricing-04 .pricing-04 .pricing {
+  padding: 96px 40px;
+}
+
+.commun-pricing-04 .pricing-04 .eyebrow {
+  color: hsl(var(--accent));
+}
+
+.commun-pricing-04 .pricing-04 .eyebrow::before,
+.commun-pricing-04 .pricing-04 .eyebrow::after {
+  background: hsl(var(--accent));
+}
+
+.commun-pricing-04 .pricing-04 h2 {
+  color: hsl(var(--foreground));
+}
+
+.commun-pricing-04 .pricing-04 h2 span {
+  color: hsl(var(--foreground) / 0.6);
+}
+
+.commun-pricing-04 .pricing-04 .head > p:not(.eyebrow),
+.commun-pricing-04 .pricing-04 .desc {
+  color: hsl(var(--foreground) / 0.72);
+}
+
+.commun-pricing-04 .pricing-04 .plan,
+.commun-pricing-04 .pricing-04 .fine {
+  background: hsl(var(--surface));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+}
+
+.commun-pricing-04 .pricing-04 .plan.pro {
+  box-shadow: inset 0 0 0 1px hsl(var(--accent) / 0.45);
+}
+
+.commun-pricing-04 .pricing-04 .commun-pricing-link {
+  width: 100%;
+  min-height: 48px;
+  margin-top: auto;
+  border: 0;
+}
+
+.commun-pricing-04 .pricing-04 .fine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.commun-pricing-04 .pricing-04 .commun-pricing-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: hsl(var(--foreground) / 0.72);
+}
+
+.commun-pricing-04 .pricing-04 .fine a {
+  color: hsl(var(--accent));
+  text-decoration: none;
+}
+
+.commun-pricing-04 .pricing-04 .billing,
+.commun-pricing-04 .pricing-04 .price,
+.commun-pricing-04 .pricing-04 .billed,
+.commun-pricing-04 .pricing-04 .limits,
+.commun-pricing-04 .pricing-04 .features,
+.commun-pricing-04 .pricing-04 .cta-slot,
+.commun-pricing-04 .pricing-04 .aura,
+.commun-pricing-04 .pricing-04 .edge,
+.commun-pricing-04 .pricing-04 #cta-pro {
+  display: none !important;
+}
+
+@media (max-width: 960px) {
+  .commun-pricing-04-fallback,
+  .commun-pricing-04 .pricing-04 .pricing {
+    padding: 72px 24px;
+  }
+
+  .commun-pricing-cards {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .commun-pricing-04-fallback,
+  .commun-pricing-04 .pricing-04 .pricing {
+    padding: 56px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commun-pricing-card a,
+  .commun-pricing-link {
+    transform: none;
+    transition: none;
+  }
+}

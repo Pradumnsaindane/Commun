@@ -237,7 +237,7 @@ export function MaintenancePage() {
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">
                 What&rsquo;s changing
               </p>
-              <h2 className="mt-3 text-[clamp(1.375rem,2vw,1.5rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground">
+              <h2 className="mt-3 text-[clamp(1.375rem,2vw,1.5rem)] font-semibold leading-tight tracking-[-0.02em] text-foreground">
                 A better Commun experience is on its way.
               </h2>
               <p className="mt-3 text-sm leading-[1.65] text-muted">

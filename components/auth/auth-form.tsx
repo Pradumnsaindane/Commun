@@ -40,9 +40,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   const isLogin = mode === 'login'
   return <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-    {!isLogin && <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Username <span className="text-muted">(optional)</span></span><input value={username} onChange={(event) => setUsername(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-none focus:border-accent" maxLength={40} autoComplete="username" /></label>}
-    <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Email</span><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-none focus:border-accent" autoComplete="email" /></label>
-    <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Password</span><input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-none focus:border-accent" autoComplete={isLogin ? 'current-password' : 'new-password'} /></label>
+    {!isLogin && <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Username <span className="text-muted">(optional)</span></span><input value={username} onChange={(event) => setUsername(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-hidden focus:border-accent" maxLength={40} autoComplete="username" /></label>}
+    <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Email</span><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-hidden focus:border-accent" autoComplete="email" /></label>
+    <label className="flex flex-col gap-2 text-sm"><span className="font-medium">Password</span><input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="rounded-md border bg-background px-3 py-2.5 outline-hidden focus:border-accent" autoComplete={isLogin ? 'current-password' : 'new-password'} /></label>
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">{message}</p>}
     <button disabled={pending} className="rounded-md bg-accent px-4 py-3 text-sm font-semibold text-background disabled:cursor-wait disabled:opacity-60">{pending ? 'Working…' : isLogin ? 'Log in' : 'Create account'}</button>
@@ -51,7 +51,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 }
 
 export function AuthCard({ mode }: { mode: 'login' | 'register' }) {
-  return <section className="w-full max-w-md rounded-xl border bg-surface p-6 shadow-sm sm:p-8"><p className="mb-3 font-mono text-xs uppercase tracking-widest text-accent">{mode === 'login' ? 'Welcome back' : 'Join the network'}</p><h1 className="text-3xl font-bold tracking-tight">{mode === 'login' ? 'Log in' : 'Create your account'}</h1><p className="mt-3 mb-8 text-sm leading-6 text-muted">{mode === 'login' ? 'Return to the ideas and people you follow.' : 'A focused home for developers to read, write, and build together.'}</p><AuthForm mode={mode} /></section>
+  return <section className="w-full max-w-md rounded-xl border bg-surface p-6 shadow-xs sm:p-8"><p className="mb-3 font-mono text-xs uppercase tracking-widest text-accent">{mode === 'login' ? 'Welcome back' : 'Join the network'}</p><h1 className="text-3xl font-bold tracking-tight">{mode === 'login' ? 'Log in' : 'Create your account'}</h1><p className="mt-3 mb-8 text-sm leading-6 text-muted">{mode === 'login' ? 'Return to the ideas and people you follow.' : 'A focused home for developers to read, write, and build together.'}</p><AuthForm mode={mode} /></section>
 }
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) { return <main className="flex min-h-[calc(100vh-72px)] items-center justify-center px-4 py-12"><AuthCard mode={mode} /></main> }

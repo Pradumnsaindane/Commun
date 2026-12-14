@@ -108,7 +108,7 @@ export function NotificationDropdown({ className }: { className?: string }) {
           🔔
         </span>
         {badgeCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent font-mono text-[9px] font-bold text-background shadow">
+          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent font-mono text-[9px] font-bold text-background shadow-sm">
             {badgeCount > 9 ? '9+' : badgeCount}
           </span>
         )}

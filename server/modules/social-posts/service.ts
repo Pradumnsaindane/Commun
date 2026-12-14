@@ -33,6 +33,7 @@ export async function createSocialPost(request: Request) {
   if (!user) return failure('Sign in to publish.', 401)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'social-posts', 12, '10 m')
+  if (!rate.available) return failure('Publishing is temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) {
     return failure('You are publishing too quickly. Try again shortly.', 429)
   }

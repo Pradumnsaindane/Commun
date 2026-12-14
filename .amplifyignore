@@ -1,0 +1,11 @@
+.git
+.git/**
+.env*
+node_modules
+.next
+.amplify
+coverage
+.agents
+skills-lock.json
+.DS_Store
+*.log

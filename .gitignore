@@ -24,3 +24,4 @@ supabase/.branches/
 
 # Superdesign generated temporary component templates
 .superdesign/tmp/
+.originkit/

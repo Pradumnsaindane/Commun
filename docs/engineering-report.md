@@ -24,7 +24,7 @@ Note: running `typecheck` and `build` concurrently produces transient `TS6053` e
 ## Completed
 
 ### Permanent light theme
-- Semantic light design tokens in `app/globals.css`, `tailwind.config.ts`, and `lib/design-tokens.ts` (tested).
+- Semantic light design tokens in the Tailwind CSS v4 `@theme` block and `:root` of `app/globals.css`, with `lib/design-tokens.ts` documenting the palette (tested).
 - `color-scheme: light` and `themeColor: #FFFFFF`; no `ThemeProvider`, `next-themes`, `dark:` utilities, or `prefers-color-scheme` inversion in the live app.
 - Dark scrims/shadows in shell, modal, auth forms, and onboarding replaced with tokenized light utilities.
 - `/cinematic-hero` and `components/ui/cinematic-landing-hero.tsx` fully re-themed with Commun copy and light product surfaces.

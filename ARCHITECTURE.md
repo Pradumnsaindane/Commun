@@ -112,7 +112,7 @@ See `docs/api-contracts.md` for the endpoint inventory.
 The application is light-only:
 
 - `app/globals.css` sets `color-scheme: light` and semantic CSS variables.
-- `tailwind.config.ts` maps Tailwind utilities to those variables.
+- The Tailwind CSS v4 `@theme` block in `app/globals.css` maps utilities to those variables.
 - `lib/design-tokens.ts` documents the palette in TypeScript and is covered by tests.
 - `app/layout.tsx` sets the browser theme color to `#FFFFFF`.
 - No `ThemeProvider`, `next-themes`, `dark:` utilities, or `prefers-color-scheme` inversion exists in the live app.

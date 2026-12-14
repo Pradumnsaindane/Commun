@@ -1,25 +1,37 @@
+import { isIP } from 'node:net'
 import { Redis } from '@upstash/redis'
 import { Ratelimit } from '@upstash/ratelimit'
-import { hasUpstashConfiguration } from '@/lib/env'
+import { hasUpstashConfiguration, resolveEnvName } from '@/lib/env'
 
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
 
 /**
- * Upstash is preferred in production. When it is not configured — including
- * when `.env.example` placeholders were copied verbatim — a small in-process
- * fixed window keeps abuse-sensitive routes available instead of turning every
- * request into a 500 against a fake host. Multi-instance deployments should
- * always configure Redis so limits are shared.
+ * Local development can use an in-process fallback. Staging and production
+ * fail closed when shared Redis is missing or unavailable so serverless
+ * instances cannot silently enforce different limits.
  */
-const redis =
-  hasUpstashConfiguration() && redisUrl && redisToken
-    ? new Redis({ url: redisUrl, token: redisToken })
-    : null
+const redis = (() => {
+  if (!hasUpstashConfiguration() || !redisUrl || !redisToken) return null
+  try {
+    return new Redis({ url: redisUrl, token: redisToken })
+  } catch {
+    return null
+  }
+})()
 const limiters = new Map<string, Ratelimit>()
 const memoryWindows = new Map<string, { count: number; reset: number }>()
 
 type RateWindow = `${number} s` | `${number} m`
+export type RateLimitResult = { success: boolean; retryAfter: number; available: boolean }
+
+function allowLocalFallback() {
+  try {
+    return resolveEnvName() === 'local'
+  } catch {
+    return false
+  }
+}
 
 function windowToMs(value: RateWindow) {
   const [amount, unit] = value.split(' ')
@@ -40,6 +52,7 @@ function inMemoryLimit(key: string, name: string, requests: number, window: Rate
   return {
     success: bucket.count <= requests,
     retryAfter: Math.max(1, Math.ceil((bucket.reset - now) / 1_000)),
+    available: true,
   }
 }
 
@@ -49,22 +62,39 @@ export async function enforceRateLimit(
   requests = 10,
   window: RateWindow = '1 m'
 ) {
-  if (!redis) return inMemoryLimit(key, name, requests, window)
+  if (!redis) {
+    return allowLocalFallback()
+      ? inMemoryLimit(key, name, requests, window)
+      : { success: false, retryAfter: 60, available: false }
+  }
 
-  const existing = limiters.get(name)
-  const limiter =
-    existing ??
-    new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(requests, window), prefix: `commun:${name}` })
-  if (!existing) limiters.set(name, limiter)
+  try {
+    const existing = limiters.get(name)
+    const limiter =
+      existing ??
+      new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(requests, window), prefix: `commun:${name}` })
+    if (!existing) limiters.set(name, limiter)
 
-  const result = await limiter.limit(key)
-  return {
-    success: result.success,
-    retryAfter: result.reset ? Math.max(1, Math.ceil((result.reset - Date.now()) / 1_000)) : 60,
+    const result = await limiter.limit(key)
+    return {
+      success: result.success,
+      retryAfter: result.reset ? Math.max(1, Math.ceil((result.reset - Date.now()) / 1_000)) : 60,
+      available: true,
+    }
+  } catch {
+    return allowLocalFallback()
+      ? inMemoryLimit(key, name, requests, window)
+      : { success: false, retryAfter: 60, available: false }
   }
 }
 
 export function requestKey(request: Request, subject: string) {
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return `${subject}:${forwarded || request.headers.get('x-real-ip') || 'unknown'}`
+  const forwarded = request.headers
+    .get('x-forwarded-for')
+    ?.split(',')
+    .map((value) => value.trim())
+    .filter((value) => isIP(value))
+    .at(-1)
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  return `${subject}:${forwarded || (realIp && isIP(realIp) ? realIp : 'unknown')}`
 }

@@ -6,7 +6,7 @@ import { SocialComposer } from '@/components/publishing/social-composer'
 export default async function ComposePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/compose')
+  if (!user) redirect('/create-profile?next=/compose')
   const { data: profile } = await supabase.from('profiles').select('display_name,username').eq('id', user.id).maybeSingle()
   const authorName = profile?.display_name || profile?.username || 'you'
 

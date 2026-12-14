@@ -162,7 +162,7 @@ export function OnboardingForm({
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="e.g. Alex Rivera"
-                    className="rounded-lg border border-border bg-background px-3 py-3 outline-none focus:border-accent"
+                    className="rounded-lg border border-border bg-background px-3 py-3 outline-hidden focus:border-accent"
                   />
                 </label>
                 <label className="flex flex-col gap-2 text-sm">
@@ -172,7 +172,7 @@ export function OnboardingForm({
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     placeholder="e.g. alexrivera"
-                    className="rounded-lg border border-border bg-background px-3 py-3 outline-none focus:border-accent"
+                    className="rounded-lg border border-border bg-background px-3 py-3 outline-hidden focus:border-accent"
                   />
                 </label>
                 <label className="flex flex-col gap-2 text-sm sm:col-span-2">
@@ -182,7 +182,7 @@ export function OnboardingForm({
                     onChange={(event) => setBio(event.target.value)}
                     rows={3}
                     placeholder="What are you building or interested in?"
-                    className="resize-none rounded-lg border border-border bg-background px-3 py-3 outline-none focus:border-accent"
+                    className="resize-none rounded-lg border border-border bg-background px-3 py-3 outline-hidden focus:border-accent"
                   />
                 </label>
                 <label className="flex flex-col gap-2 text-sm">
@@ -191,7 +191,7 @@ export function OnboardingForm({
                     value={github}
                     onChange={(event) => setGithub(event.target.value)}
                     placeholder="github.com/username"
-                    className="rounded-lg border border-border bg-background px-3 py-3 outline-none focus:border-accent"
+                    className="rounded-lg border border-border bg-background px-3 py-3 outline-hidden focus:border-accent"
                   />
                 </label>
                 <label className="flex flex-col gap-2 text-sm">
@@ -200,7 +200,7 @@ export function OnboardingForm({
                     value={website}
                     onChange={(event) => setWebsite(event.target.value)}
                     placeholder="https://yourportfolio.dev"
-                    className="rounded-lg border border-border bg-background px-3 py-3 outline-none focus:border-accent"
+                    className="rounded-lg border border-border bg-background px-3 py-3 outline-hidden focus:border-accent"
                   />
                 </label>
               </div>

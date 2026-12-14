@@ -32,7 +32,7 @@ export function PricingSection() {
               className={cn(
                 'rounded-lg px-4 py-1.5 text-xs font-semibold transition-all',
                 billingCycle === 'monthly'
-                  ? 'bg-accent/15 text-accent border border-accent/25 shadow-sm'
+                  ? 'bg-accent/15 text-accent border border-accent/25 shadow-xs'
                   : 'text-muted hover:text-foreground'
               )}
             >
@@ -44,7 +44,7 @@ export function PricingSection() {
               className={cn(
                 'rounded-lg px-4 py-1.5 text-xs font-semibold transition-all',
                 billingCycle === 'yearly'
-                  ? 'bg-accent/15 text-accent border border-accent/25 shadow-sm'
+                  ? 'bg-accent/15 text-accent border border-accent/25 shadow-xs'
                   : 'text-muted hover:text-foreground'
               )}
             >

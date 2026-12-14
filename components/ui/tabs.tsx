@@ -84,7 +84,7 @@ export function TabsTrigger({
         'inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all',
         'focus-visible:outline-2 focus-visible:outline-accent',
         isSelected
-          ? 'bg-accent/15 text-accent border border-accent/25 shadow-sm'
+          ? 'bg-accent/15 text-accent border border-accent/25 shadow-xs'
           : 'text-muted hover:text-foreground hover:bg-surface-hover',
         className
       )}
@@ -112,7 +112,7 @@ export function TabsContent({
     <div
       role="tabpanel"
       tabIndex={0}
-      className={cn('mt-4 focus-visible:outline-none', className)}
+      className={cn('mt-4 focus-visible:outline-hidden', className)}
     >
       {children}
     </div>

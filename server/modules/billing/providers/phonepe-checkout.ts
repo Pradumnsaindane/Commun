@@ -43,6 +43,7 @@ export async function createPhonePeCheckout(
   if (creatorId === userId) return failure('You cannot subscribe to yourself.', 422)
 
   const limit = await enforceRateLimit(`checkout:${userId}`, 'billing-checkout', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many checkout attempts. Try again shortly.', 429)
 
   const [planResult, creatorResult, stripeMembershipResult, providerMembershipResult] = await Promise.all([

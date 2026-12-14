@@ -119,20 +119,20 @@ export function ArticleInteractions({ postId, viewerId }: { postId: string; post
               {name.slice(0, 1).toUpperCase()}
             </span>
             {href ? <Link href={href} className="text-xs font-semibold hover:text-accent">{name}</Link> : <span className="text-xs font-semibold">{name}</span>}
-            {comment.pinned && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">Pinned</span>}
+            {comment.pinned && <span className="rounded-sm bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">Pinned</span>}
           </div>
           <time className="font-mono text-[10px] text-muted" dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleDateString()}</time>
         </div>
         {isEditing ? (
           <div className="mt-2 flex flex-col gap-2">
-            <textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={3} maxLength={2000} className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-accent" />
+            <textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={3} maxLength={2000} className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-hidden focus:border-accent" />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => { setEditingId(null); setEditContent('') }} className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted hover:text-accent">Cancel</button>
               <button disabled={pending || !editContent.trim()} onClick={() => void saveEdit()} className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground disabled:opacity-50">Save</button>
             </div>
           </div>
         ) : (
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90">{comment.content}</p>
+          <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-foreground/90">{comment.content}</p>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-3">
           {comment.parent_id === null && (
@@ -161,7 +161,7 @@ export function ArticleInteractions({ postId, viewerId }: { postId: string; post
               rows={2}
               maxLength={2000}
               placeholder={`Reply to ${name}…`}
-              className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-accent"
+              className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-hidden focus:border-accent"
             />
             <button disabled={pending || !replyContent.trim()} className="self-end rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground disabled:opacity-50">Post reply</button>
           </form>
@@ -192,7 +192,7 @@ export function ArticleInteractions({ postId, viewerId }: { postId: string; post
         {viewerId ? (
           <form onSubmit={(event) => void submit(event, null)} className="mt-4 flex flex-col gap-3">
             <label htmlFor="comment" className="sr-only">Write a comment</label>
-            <textarea id="comment" value={content} onChange={(event) => setContent(event.target.value)} maxLength={2000} rows={3} placeholder="Share a thoughtful response. Mention people with @username." className="w-full resize-y rounded-xl border border-border bg-surface p-4 text-sm outline-none placeholder:text-muted/60 focus:border-accent" />
+            <textarea id="comment" value={content} onChange={(event) => setContent(event.target.value)} maxLength={2000} rows={3} placeholder="Share a thoughtful response. Mention people with @username." className="w-full resize-y rounded-xl border border-border bg-surface p-4 text-sm outline-hidden placeholder:text-muted/60 focus:border-accent" />
             <button disabled={pending || !content.trim()} className="self-end rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50">Post comment</button>
           </form>
         ) : (

@@ -102,7 +102,7 @@ export function SolutionsSection() {
               className={cn(
                 'rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border',
                 selectedId === item.id
-                  ? 'border-accent bg-accent/15 text-accent shadow-sm'
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
                   : 'border-border bg-card text-muted hover:text-foreground hover:bg-surface'
               )}
             >
