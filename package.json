@@ -21,6 +21,7 @@
     "supabase:status": "supabase status",
     "db:reset": "supabase db reset",
     "verify:local": "node scripts/phase11-local-verification.mjs",
+    "verify:projects:local": "node scripts/phase11-project-api-verification.mjs",
     "verify:staging:identity": "node scripts/phase11-staging-identity-check.mjs",
     "verify:staging": "node scripts/phase11-staging-verification.mjs",
     "admin:bootstrap": "node scripts/bootstrap-admin.mjs"

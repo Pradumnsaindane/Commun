@@ -1,57 +1,44 @@
 # Phase 11 — Verification Report
 
-Date: 2026-11-27
-HEAD: `580f48d` (Phase 10/11 work remains uncommitted; no commit or push)
+Date: 2026-12-14
 
-## 1. Commands and exact results
+Branch: `fix/community-project-api-rls` (based on `origin/main`)
+
+## 1. Local verification
 
 | Command | Result | Notes |
 | --- | --- | --- |
-| `npm run typecheck` | **PASS** (exit 0) | no `error TS` lines |
-| `npm run lint` | **PASS** (exit 0) | 0 errors, 16 pre-existing warnings |
-| `npm test` | **PASS** | 28 files, 183 tests (7 new strict-env tests) |
-| `npm run build` | **PASS** (exit 0) | 93/93 static pages; 0 `package-lock` warnings |
-| `git diff --check` | **PASS** (exit 0) | — |
-| `npx vitest run lib/env.test.ts` | **PASS** | 13 tests |
-| `npm run supabase:start` | **PASS** | 7 migrations + seed applied; healthy containers |
-| `PHASE11_ALLOW_WRITES=1 npm run verify:local` | **PASS** | 7 PASS / 0 FAIL (real GoTrue + PostgREST) |
-
-Build still emits pre-existing SWC native-binding dlopen warnings on this
-machine; it falls back to WASM and exits 0. Dependencies were not changed to
-address that warning.
+| `npm run typecheck` | **PASS** | exit 0 |
+| `npm run lint` | **PASS** | 0 errors; 14 existing warnings outside these backend changes |
+| `npm test` | **PASS** | 41 files, 241 tests |
+| `npm run build` | **PASS** | production build compiled; 107 static pages generated |
+| `npm run db:reset` | **PASS** | local disposable database; all 10 migrations and local seed applied |
+| `PHASE11_ALLOW_WRITES=1 npm run verify:local` | **PASS** | 7/7 real Auth, Postgres, CRUD, and RLS checks |
+| `PROJECT_API_TEST_URL=http://127.0.0.1:3001 npm run verify:projects:local` | **PASS** | 11/11 project API, membership, privacy, and cleanup checks |
+| `supabase db lint --schema public --fail-on error` | **PASS** | no public schema errors |
+| `TARGET_URL=http://127.0.0.1:3001 npm run test:smoke` | **PASS** | 25 passed, 0 blocked, 0 failed |
+| `git diff --check` | **PASS** | no whitespace errors |
 
 ## 2. Hosted verification status
 
 | Item | Status |
 | --- | --- |
-| Separate hosted staging Supabase project | **BLOCKED** — not created/confirmed |
-| Dedicated Vercel staging project + verified hostname | **BLOCKED** — not created/confirmed |
-| Real hosted auth lifecycle (verification/recovery emails) | **BLOCKED** |
-| Hosted persistent CRUD / two-user RLS isolation | **BLOCKED** |
-| Public staging security checks | **BLOCKED** |
-| Stripe test mode / Upstash KV isolation | **BLOCKED** |
-| Production schema equivalence | **NOT VERIFIED** (read-only check not performed) |
-| Production changes of any kind | **NONE** |
+| Separate hosted Supabase staging project | **BLOCKED** — no confirmed isolated project |
+| Dedicated AWS Amplify staging app and verified hostname | **BLOCKED** — no app or domain configured |
+| Hosted Auth lifecycle, persistent CRUD, and two-user RLS | **BLOCKED** — no staging credentials or public staging origin |
+| Stripe test mode and shared Upstash rate limits | **BLOCKED** — no isolated provider credentials |
+| Production schema equivalence | **NOT VERIFIED** — no schema comparison performed |
+| Production database writes or deployment | **NONE** |
 
-## 3. Safety attestations
+## 3. Safety and follow-up
 
-- No commit, push, deploy, production migration, or production data operation.
-- No hosted secrets in Git; `.env.local` and `supabase/.temp/` are gitignored.
-- The existing Phase 8 local Supabase stack was left running and untouched;
-  the new stack uses non-conflicting ports.
-- No mock auth, mock CRUD, fake credentials, or fabricated hosted results.
-
-## 4. Phase 11M additions (preparation only)
-
-| Check | Result |
-| --- | --- |
-| Pre-provisioning audit (`config.jsonc`, 7 migrations, seed, env templates, `lib/env.ts`, client factories, `vercel.json`, GitHub Actions, Phase 11 docs, Git status) | **PASS** — read-only; no hosted writes |
-| `node --check` on identity gate and hosted harness | **PASS** |
-| `npm run verify:staging:identity` with no credentials | **BLOCKED** — 0 PASS / 10 BLOCKED (expected; no network) |
-| `npm run verify:staging` with no credentials | **BLOCKED** — aborted before any network request; 0 PASS / 0 FAIL / 10 BLOCKED |
-| Supabase staging link / migration / seed | **NOT RUN** (no confirmed staging ref) |
-| Vercel staging deploy / public probe | **NOT RUN** (no confirmed project/domain) |
-| Hosted auth lifecycle / CRUD / RLS / security checks | **NOT RUN** (no credentials) |
-
-Stale local port documentation in `.env.example` was corrected from `54321` to
-`54331`. No production resource was inspected online or modified.
+- `.env.local` contains local-only Supabase keys and is gitignored. It must not
+  be used for staging or production.
+- No cloud project, API key, deploy, or production migration was created here.
+  Hosted credentials must be issued by the account owners and stored in the
+  provider secret managers.
+- Store hosted credentials only in provider secret managers, and rotate them
+  promptly if exposure is suspected. No hosted secret values are included here.
+- The production schema remains untouched. Use
+  `docs/supabase-production-setup.md` and `docs/aws-amplify-deployment.md` for
+  isolated staging and eventual production rollout.

@@ -1,6 +1,7 @@
 import { getRequestContext, isActiveProfile } from '@/server/http/auth'
 import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { addCommunityProjectMemberSchema, communityProjectSlug, createCommunityProjectSchema } from '@/lib/community-projects'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 
@@ -12,6 +13,8 @@ export async function createCommunityProject(request: Request) {
   if (!user.email_confirmed_at) return failure('Verify your email before creating a project.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-projects', 5, '10 m')
+  const rateError = rateLimitFailure(rate, 'You have created projects too quickly. Try again in a few minutes.')
+  if (rateError) return rateError
   if (!rate.available) return failure('Project creation is temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) return failure('You have created projects too quickly. Try again in a few minutes.', 429)
 
@@ -22,7 +25,8 @@ export async function createCommunityProject(request: Request) {
   if (!isActiveProfile(profile)) return failure('Complete your profile before creating a project.', 403)
 
   const input = parsed.data
-  const { data, error } = await supabase.from('community_projects').insert({
+  const project = {
+    id: crypto.randomUUID(),
     owner_id: user.id,
     title: input.title,
     slug: communityProjectSlug(input.title),
@@ -32,10 +36,11 @@ export async function createCommunityProject(request: Request) {
     website_url: input.websiteUrl ?? null,
     visibility: input.visibility,
     status: input.status,
-  }).select('id,slug').single()
+  }
+  const { error } = await supabase.from('community_projects').insert(project)
 
-  if (error || !data) return failure('Unable to save this project. Please try again.', 500)
-  return success({ project: data }, 201, privateHeaders)
+  if (error) return failure('Unable to save this project. Please try again.', 500)
+  return success({ project: { id: project.id, slug: project.slug } }, 201, privateHeaders)
 }
 
 export async function addCommunityProjectMember(projectId: string, request: Request) {
@@ -44,6 +49,8 @@ export async function addCommunityProjectMember(projectId: string, request: Requ
   if (!user.email_confirmed_at) return failure('Verify your email before managing project members.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-project-members', 12, '10 m')
+  const rateError = rateLimitFailure(rate, 'You are adding members too quickly. Try again shortly.')
+  if (rateError) return rateError
   if (!rate.available) return failure('Team changes are temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) return failure('You are adding members too quickly. Try again shortly.', 429)
 

@@ -7,7 +7,7 @@ Status: implemented (local values are in gitignored `.env.local`; no secrets in 
 
 | Variable | local | staging | production | Notes |
 | --- | --- | --- | --- | --- |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `staging` | `production` | Explicit identity; no inference |
+| `NEXT_PUBLIC_APP_ENV` | `local` | `staging` | `production` | Explicit identity; defaults to `production` when `NODE_ENV=production`, otherwise `local` |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | proposed `https://staging.commun.dev` (verify DNS) | existing production URL | Auth redirects / canonical URLs |
 | `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54331` | hosted `https://<ref>.supabase.co` | existing hosted URL | Loopback HTTP rejected outside local |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from `supabase start` | staging anon/publishable key | existing key | Prefer publishable key; `NEXT_PUBLIC_SUPABASE_ANON_KEY` still accepted |
@@ -15,7 +15,7 @@ Status: implemented (local values are in gitignored `.env.local`; no secrets in 
 | `SUPABASE_SERVICE_ROLE_KEY` | from `supabase start` (optional locally) | required, server-only | existing, server-only | Never expose to browser |
 | `CRON_SECRET` | blank unless testing news ingest | isolated staging value | existing | — |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MEMBERSHIP_MONTHLY` | blank | isolated Stripe **test** values required | existing | Stripe is BLOCKED without isolated test credentials |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | blank | isolated Upstash instance required | existing | Upstash KV is BLOCKED without isolated credentials |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | blank | isolated Upstash instance required | existing | Shared rate limiting is BLOCKED without isolated credentials |
 
 Templates: `.env.example` (all environments), `.env.local.example` (local),
 `supabase/.env.example` (CLI stack only). All placeholder values are treated as
@@ -37,10 +37,12 @@ unconfigured.
   `role: service_role`), so secrets can never reach browser bundles.
   `getSupabaseAnonKey()` is retained as a compatibility alias.
 - `getServiceRoleKey()` — returns `null` when absent/placeholder so privileged
-  paths can degrade explicitly.
+  paths can degrade explicitly; also rejects publishable/anon keys mistakenly
+  placed in the privileged variable.
 - `validateEnv()` — non-throwing report with a `problems` array.
 - `requireSupabaseConfiguration()` — fail-fast check; service-role required
-  outside `local`.
+  outside `local`. `validateEnv()` additionally requires a secure site origin
+  and Upstash credentials in staging/production.
 
 The browser and server Supabase factories call the strict getters, so a
 missing or placeholder environment fails with a clear error at first use.

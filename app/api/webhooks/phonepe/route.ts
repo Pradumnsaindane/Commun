@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/admin'
 import { logServer } from '@/lib/logger'
+import { readText } from '@/server/http/response'
 import { phonePeWebhookConfig } from '@/lib/phonepe/config'
 import {
   derivePhonePeEventId,
@@ -33,10 +34,8 @@ export async function POST(request: Request) {
     return new Response('Payload too large', { status: 413 })
   }
 
-  const raw = await request.text()
-  if (Buffer.byteLength(raw, 'utf8') > PHONEPE_WEBHOOK_MAX_BYTES) {
-    return new Response('Payload too large', { status: 413 })
-  }
+  const raw = await readText(request, PHONEPE_WEBHOOK_MAX_BYTES)
+  if (raw === null) return new Response('Payload too large or invalid', { status: 413 })
 
   const verified = verifyPhonePeWebhook(request.headers, raw)
   if (!verified.ok) {

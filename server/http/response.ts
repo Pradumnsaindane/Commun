@@ -19,15 +19,11 @@ export function jsonPrivate(data: unknown, status = 200) {
 
 export const DEFAULT_JSON_BODY_LIMIT = 64 * 1024
 
-/**
- * Read and parse a bounded JSON body. Returns null for malformed or oversized
- * input so services can return their ordinary validation error without ever
- * buffering an unbounded user-controlled request in memory.
- */
-export async function readJson(
+/** Read a bounded UTF-8 body without buffering unbounded user input. */
+export async function readText(
   request: Request,
   maxBytes = DEFAULT_JSON_BODY_LIMIT
-): Promise<unknown | null> {
+): Promise<string | null> {
   const contentLength = request.headers.get('content-length')
   if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > maxBytes) {
     return null
@@ -58,7 +54,21 @@ export async function readJson(
       offset += chunk.byteLength
     }
 
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return null
+  }
+}
+
+/** Read and parse a bounded JSON body; malformed input returns null. */
+export async function readJson(
+  request: Request,
+  maxBytes = DEFAULT_JSON_BODY_LIMIT
+): Promise<unknown | null> {
+  const text = await readText(request, maxBytes)
+  if (text === null) return null
+  try {
+    return JSON.parse(text) as unknown
   } catch {
     return null
   }

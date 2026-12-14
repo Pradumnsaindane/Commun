@@ -5,6 +5,7 @@ import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { insertFeedback, insertProductEvent } from '@/server/repositories/product-telemetry'
 
 const eventSchema = z.object({
@@ -26,6 +27,12 @@ const feedbackSchema = z.object({
 export async function recordProductEvent(request: Request) {
   const context = await getAuthContext()
   if (!context) return failure('Authentication required.', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, context.user.id), 'product-events', 120, '1 m'),
+    'Too many analytics events. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const parsed = eventSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Invalid event.', 422)
@@ -50,6 +57,8 @@ export async function submitFeedback(request: Request) {
   if (context.status !== 'ACTIVE') return failure('Your account must be active to send feedback.', 403)
 
   const limit = await enforceRateLimit(requestKey(request, context.user.id), 'beta-feedback', 5, '1 m')
+  const rateError = rateLimitFailure(limit, 'Too many feedback submissions. Try again shortly.')
+  if (rateError) return rateError
   if (!limit.available) return failure('Feedback is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) {
     return failure('Too many feedback submissions. Try again shortly.', 429, {

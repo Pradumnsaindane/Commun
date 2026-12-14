@@ -15,6 +15,9 @@ All schema changes are version-controlled in `supabase/migrations/`:
 | `20261011191000_fix_observability_admin_rls.sql` | admin read policy correction |
 | `20261017120000_creator_monetization.sql` | creator accounts, billing customers, memberships, earnings, webhook events, RLS |
 | `20261018030000_embedded_relationship_fks.sql` | embedded relationship foreign keys |
+| `20261127130000_phonepe_autopay.sql` | PhonePe autopay and billing lifecycle |
+| `20261213000000_production_write_guards.sql` | active-user and ownership write guards |
+| `20261213120000_commun_projects.sql` | community projects, memberships, and profile bootstrap |
 
 These are additive and idempotent where practical. The baseline was
 reconstructed from application queries and proposals, not from a production
@@ -22,9 +25,9 @@ catalog dump.
 
 ## 2. Local application: PASS
 
-`npm run supabase:start` applied all 7 migrations in order and then loaded
-`supabase/seed.sql`. `supabase_migrations.schema_migrations` contains 7 rows.
-Seeded counts: 2 profiles, 3 posts, 1 comment, 1 notification.
+`npm run supabase:start` starts local containers. `npm run db:reset` applies all
+10 migrations in order and loads `supabase/seed.sql` into the disposable local
+database. Seeded counts: 2 profiles, 3 posts, 1 comment, 1 notification.
 
 `npm run db:reset` recreates the same state deterministically.
 

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { nextReplyDepth } from '@/lib/security-validation'
+import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
@@ -42,6 +44,12 @@ export async function createDiscussion(request: Request) {
     .maybeSingle()
   if (profile?.status !== 'ACTIVE') return failure('Complete your profile before starting a discussion.', 403)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'discussions-create', 10, '10 m'),
+    'You are starting discussions too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
   const parsed = discussionSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Enter a valid title and discussion.', 400)
 
@@ -68,6 +76,12 @@ export async function getReplies(request: Request) {
 export async function createReply(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Sign in required.', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'replies-create', 60, '10 m'),
+    'You are replying too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const parsed = replySchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Enter a valid reply.', 400)

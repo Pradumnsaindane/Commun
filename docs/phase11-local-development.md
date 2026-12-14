@@ -30,8 +30,13 @@ was **not stopped or modified**:
 npm install                      # installs the pinned Supabase CLI
 cp supabase/.env.example supabase/.env   # optional; local-only passwords
 cp .env.local.example .env.local
-npm run supabase:start           # applies all migrations + supabase/seed.sql
+npm run supabase:start           # starts local Supabase services
+npm run db:reset                 # fresh/disposable local database only; applies migrations + seed
 ```
+
+`db:reset` deletes local database rows. For an existing local database that
+contains work you want to keep, apply only pending migrations with
+`npx supabase migration up` instead. Never point `db:reset` at a hosted project.
 
 Copy the `ANON_KEY` and `SERVICE_ROLE_KEY` printed by `supabase start` into
 `.env.local` (or run the values helper described in the audit), then:
@@ -60,16 +65,18 @@ Never run this seed against staging or production.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run supabase:start` | start the local stack, apply migrations and seed |
+| `npm run supabase:start` | start the local stack |
 | `npm run supabase:status` | show local services and generated keys |
 | `npm run supabase:stop` | stop the local stack (does not delete volumes) |
 | `npm run db:reset` | recreate local DB from migrations + seed |
 | `PHASE11_ALLOW_WRITES=1 npm run verify:local` | real auth/RLS/CRUD verification |
+| `npm run dev` then `PROJECT_API_TEST_URL=http://127.0.0.1:3000 npm run verify:projects:local` | project creation and team membership API/RLS checks; creates then removes one temporary project |
 
-## 5. Verification result (2026-11-27)
+## 5. Verification result (2026-12-14)
 
-`supabase start`: **PASS** — 7 migrations applied, seed loaded, all containers
-healthy on the ports above.
+Local Supabase services: **PASS** — the API, database, auth, Studio, and Mailpit
+are available on the ports above. All 10 tracked migrations apply with
+`npm run db:reset`.
 
 `PHASE11_ALLOW_WRITES=1 npm run verify:local`: **PASS** — 7 PASS / 0 FAIL:
 
@@ -85,6 +92,12 @@ The harness refuses to run unless `.env.local` has `NEXT_PUBLIC_APP_ENV=local`,
 a loopback HTTP Supabase URL, and a non-placeholder anon key. Missing config is
 reported as BLOCKED, never PASS. Writes require the explicit
 `PHASE11_ALLOW_WRITES=1` opt-in.
+
+`npm run verify:projects:local` also passed **11/11** checks: anonymous and
+invalid creates are rejected, a verified user can create a private project,
+non-members cannot see or manage it, the owner can add/remove a teammate, and
+project visibility follows membership. The script refuses non-loopback app or
+Supabase URLs and removes its temporary project at the end.
 
 ## 6. Not yet implemented / BLOCKED
 

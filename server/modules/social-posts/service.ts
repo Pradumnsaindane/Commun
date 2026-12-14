@@ -9,6 +9,7 @@ import {
   socialPostSchema,
 } from '@/lib/social-posts'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
@@ -33,6 +34,8 @@ export async function createSocialPost(request: Request) {
   if (!user) return failure('Sign in to publish.', 401)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'social-posts', 12, '10 m')
+  const rateError = rateLimitFailure(rate, 'You are publishing too quickly. Try again shortly.')
+  if (rateError) return rateError
   if (!rate.available) return failure('Publishing is temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) {
     return failure('You are publishing too quickly. Try again shortly.', 429)
@@ -105,6 +108,15 @@ export async function updateSocialPost(id: string, request: Request) {
   if (!existing) return failure('Post not found.', 404)
   if (existing.author_id !== user.id) return failure('You cannot edit this post.', 403)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'social-posts-update', 30, '10 m'),
+    'You are editing posts too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
+  const { data: profile } = await supabase.from('profiles').select('status').eq('id', user.id).maybeSingle()
+  if (!isActiveProfile(profile)) return failure('Your profile must be active before editing a post.', 403)
+
   const parsed = socialPostSchema.safeParse(await readJson(request))
   if (!parsed.success) {
     return failure(parsed.error.issues[0]?.message ?? 'Please check your post.', 422)
@@ -151,6 +163,15 @@ export async function deleteSocialPost(id: string) {
   const { data: existing } = await findPostById(supabase, id, 'id,author_id')
   if (!existing) return failure('Post not found.', 404)
   if (existing.author_id !== user.id) return failure('You cannot delete this post.', 403)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(user.id, 'social-posts-delete', 10, '10 m'),
+    'You are deleting posts too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
+  const { data: profile } = await supabase.from('profiles').select('status').eq('id', user.id).maybeSingle()
+  if (!isActiveProfile(profile)) return failure('Your profile must be active before deleting a post.', 403)
 
   const { error } = await softRemovePost(supabase, id)
   if (error) return failure('Unable to remove your post.', 500)

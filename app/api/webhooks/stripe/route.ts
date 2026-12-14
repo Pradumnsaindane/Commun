@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/admin'
 import { splitGross } from '@/lib/monetization'
 import { getStripe, stripeSecretKey, stripeWebhookSecret } from '@/lib/stripe'
 import { logServer } from '@/lib/logger'
+import { readText } from '@/server/http/response'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -230,7 +231,8 @@ export async function POST(request: Request) {
   const signature = request.headers.get('stripe-signature')
   if (!signature) return new Response('Missing stripe-signature', { status: 400 })
 
-  const payload = await request.text()
+  const payload = await readText(request, 1024 * 1024)
+  if (payload === null) return new Response('Payload too large or invalid', { status: 413 })
   let event: Stripe.Event
   try {
     event = stripe.webhooks.constructEvent(payload, signature, stripeWebhookSecret())

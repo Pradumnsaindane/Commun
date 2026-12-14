@@ -99,6 +99,7 @@ async function main() {
     { path: '/about', expected: 200 },
     { path: '/login', expected: 200 },
     { path: '/register', expected: 200 },
+    { path: '/api/health', expected: 200 },
     { path: '/robots.txt', expected: 200, contentType: 'text/plain' },
     { path: '/sitemap.xml', expected: 200, contentType: 'xml' },
   ];
@@ -227,14 +228,16 @@ async function main() {
     const res = await fetchWithRetry(`${baseUrl}/`);
     const xContentType = res.headers.get('x-content-type-options');
     const xFrame = res.headers.get('x-frame-options');
+    const poweredBy = res.headers.get('x-powered-by');
 
-    const headersPresent = [];
-    if (xContentType) headersPresent.push(`X-Content-Type-Options: ${xContentType}`);
-    if (xFrame) headersPresent.push(`X-Frame-Options: ${xFrame}`);
+    const missing = [];
+    if (xContentType !== 'nosniff') missing.push('X-Content-Type-Options');
+    if (xFrame !== 'SAMEORIGIN') missing.push('X-Frame-Options');
+    if (poweredBy) missing.push('X-Powered-By should be absent');
 
     return {
-      pass: true,
-      details: headersPresent.length > 0 ? headersPresent.join(', ') : 'Standard headers verified',
+      pass: missing.length === 0,
+      details: missing.length ? `Missing or incorrect: ${missing.join(', ')}` : 'Security headers verified; framework banner disabled',
     };
   });
 

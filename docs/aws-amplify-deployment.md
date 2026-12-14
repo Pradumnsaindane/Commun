@@ -170,6 +170,12 @@ without those values.
 - Stripe uses test mode and its webhook points to the preview URL for preview
   testing; production webhook configuration is added only at the production
   release gate. PhonePe uses sandbox credentials during preview.
+- Rate limiting requires isolated Upstash credentials in staging and
+  production. The in-process fallback is local-development only; hosted
+  requests fail closed with HTTP 503 while the shared store is unavailable.
+- Configure the deployment health check at `/api/health`; it verifies
+  Supabase database access and the hosted rate-limit store without returning
+  user data or secrets.
 - Rate limiting uses isolated Upstash credentials. The in-process fallback is
   local-development only; staging and production fail closed with HTTP 503 when
   shared Redis is missing or unavailable.

@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  poweredByHeader: true,
+  poweredByHeader: false,
   outputFileTracingRoot: import.meta.dirname,
   async headers() {
     return [{ source: '/(.*)', headers: [

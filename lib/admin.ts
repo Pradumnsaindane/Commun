@@ -1,35 +1,9 @@
-import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getServiceRoleKey, getSupabaseUrl } from '@/lib/env'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { canAdminister, canModerate, getAuthContext, type AuthContext } from '@/lib/auth'
 
-let cached: SupabaseClient | null = null
-
-export function hasServiceRoleKey(): boolean {
-  return createAdminClient() !== null
-}
-
-/**
- * Service-role client for server-only operations that must not be available
- * to a browser session (account-state transitions, availability checks that
- * must not leak through RLS).
- *
- * Returns null when the URL or service-role key is missing/placeholder;
- * callers degrade explicitly instead of assuming elevated access.
- */
-export function createAdminClient(): SupabaseClient | null {
-  const key = getServiceRoleKey()
-  if (!key) return null
-  let url: string
-  try {
-    url = getSupabaseUrl()
-  } catch {
-    return null
-  }
-  if (!cached) {
-    cached = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
-  }
-  return cached
-}
+// Keep the legacy import path while centralizing the privileged client so
+// every server module shares one explicitly elevated connection factory.
+export { createAdminClient, hasServiceRoleKey } from '@/lib/supabase/admin'
 
 export async function requireModerator() {
   const context = await getAuthContext()

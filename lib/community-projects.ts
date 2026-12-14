@@ -16,7 +16,7 @@ export const createCommunityProjectSchema = z.object({
 })
 
 export const addCommunityProjectMemberSchema = z.object({
-  username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_]+$/, 'Enter a valid Commun username.'),
+  username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_-]+$/, 'Enter a valid Commun username.'),
 })
 
 export function communityProjectSlug(title: string) {

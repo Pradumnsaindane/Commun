@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { sanitizeSearchTerm } from '@/lib/search-query'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { findUsernameOwner } from '@/server/repositories/profiles'
 
@@ -21,6 +22,9 @@ const usernameSchema = z
   .regex(/^[a-zA-Z0-9_]+$/)
 
 export async function checkUsernameAvailability(request: Request) {
+  const rate = await enforceRateLimit(requestKey(request, 'availability', 'client-ip'), 'availability', 30, '1 m')
+  const rateError = rateLimitFailure(rate, 'Too many checks. Try again shortly.')
+  if (rateError) return rateError
   const rate = await enforceRateLimit(requestKey(request, 'availability'), 'availability', 30, '1 m')
   if (!rate.available) return failure('Account checks are temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) return failure('Too many checks. Try again shortly.', 429)

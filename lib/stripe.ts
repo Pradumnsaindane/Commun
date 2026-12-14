@@ -51,5 +51,25 @@ export function stripeWebhookSecret() {
 }
 
 export function siteUrl() {
+  const environment = resolveEnvName()
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim()
+  if (!configured) {
+    if (environment === 'local') return 'http://localhost:3000'
+    throw new Error(`NEXT_PUBLIC_SITE_URL is required for the ${environment} environment.`)
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(configured)
+  } catch {
+    throw new Error('NEXT_PUBLIC_SITE_URL must be an absolute URL.')
+  }
+  if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    throw new Error('NEXT_PUBLIC_SITE_URL must contain only an origin.')
+  }
+  if (environment !== 'local' && parsed.protocol !== 'https:') {
+    throw new Error(`NEXT_PUBLIC_SITE_URL must use https:// in ${environment}.`)
+  }
+  return parsed.origin
   return (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
 }

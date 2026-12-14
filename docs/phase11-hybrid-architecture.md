@@ -16,7 +16,9 @@ Router, Supabase Auth/Postgres/RLS/Storage/Realtime architecture:
 | `production` | existing hosted project | existing Vercel project at `https://commun.dev` | real data | untouched by Phase 11 |
 
 `NEXT_PUBLIC_APP_ENV` is the explicit environment identity. It is validated by
-`lib/env.ts` and is never inferred from a URL or hostname.
+`lib/env.ts`; if it is omitted, production Node runtimes default to `production`
+and other runtimes default to `local`. Set `staging` explicitly for isolated
+preview deployments.
 
 ## 2. Isolation rules enforced in code
 
@@ -25,7 +27,9 @@ Router, Supabase Auth/Postgres/RLS/Storage/Realtime architecture:
   `*.supabase.co` host.
 - `getSupabaseAnonKey()` and `getServiceRoleKey()` reject documented
   placeholder markers instead of constructing a client with fake credentials.
-- `requireSupabaseConfiguration()` requires a service-role key outside `local`.
+- `requireSupabaseConfiguration()` requires a verified service-role key outside `local`.
+- `validateEnv()` requires a secure application origin and shared Upstash rate
+  limits in staging and production; the in-memory limiter is local-only.
 - `lib/supabase/client.ts` and `lib/supabase/server.ts` fail fast with an
   actionable error rather than falling back to `https://placeholder.supabase.co`.
 - `createAdminClient()` in `lib/admin.ts` returns `SupabaseClient | null`; call

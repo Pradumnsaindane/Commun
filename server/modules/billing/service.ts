@@ -15,6 +15,7 @@ import { canBill, getStripe, siteUrl } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { createPhonePeCheckout } from '@/server/modules/billing/providers/phonepe'
 import {
   findBillingCustomer,
@@ -54,6 +55,8 @@ export async function createCheckout(request: Request) {
   if (creatorId === userId) return failure('You cannot subscribe to yourself.', 422)
 
   const limit = await enforceRateLimit(`checkout:${userId}`, 'billing-checkout', 5, '1 m')
+  const rateError = rateLimitFailure(limit, 'Too many checkout attempts. Try again shortly.')
+  if (rateError) return rateError
   if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many checkout attempts. Try again shortly.', 429)
 
@@ -138,6 +141,8 @@ export async function startConnect() {
   if (context.status !== 'ACTIVE') return failure('Your account must be active to receive payouts.', 403)
 
   const limit = await enforceRateLimit(`connect:${context.user.id}`, 'billing-connect', 5, '1 m')
+  const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
+  if (rateError) return rateError
   if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
@@ -187,6 +192,8 @@ export async function createBillingPortal() {
   if (!context) return failure('Sign in to manage billing.', 401)
 
   const limit = await enforceRateLimit(`portal:${context.user.id}`, 'billing-portal', 5, '1 m')
+  const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
+  if (rateError) return rateError
   if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 

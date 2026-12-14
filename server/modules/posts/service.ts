@@ -1,7 +1,9 @@
 import { canViewPost, gatedPostPayload } from '@/lib/monetization'
 import { isActiveProfile } from '@/lib/posts'
 import { postInputSchema, readingTime, uniqueSlug } from '@/lib/posts'
+import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
@@ -37,6 +39,12 @@ export async function createPost(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required.', 401)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'posts-create', 10, '10 m'),
+    'You are publishing too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
   const payload = await readJson(request, 256 * 1024)
   if (payload === null) return failure('Invalid JSON.', 422)
 
@@ -45,14 +53,12 @@ export async function createPost(request: Request) {
     .select('status')
     .eq('id', user.id)
     .maybeSingle()
+  if (!isActiveProfile(profile)) return failure('Your profile must be active before creating an article.', 403)
 
   const parsed = postInputSchema.safeParse(payload)
   if (!parsed.success) return failure('Please check the article fields.', 422)
 
   const status = parsed.data.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT'
-  if (status === 'PUBLISHED' && !isActiveProfile(profile)) {
-    return failure('Your profile must be verified and active before publishing.', 403)
-  }
 
   const slug = await uniqueSlug(supabase, parsed.data.title)
   const now = new Date().toISOString()
@@ -92,6 +98,12 @@ export async function updatePost(slug: string, request: Request) {
   if (!existing) return failure('Article not found.', 404)
   if (existing.author_id !== user.id) return failure('You cannot edit this article.', 403)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'posts-update', 30, '10 m'),
+    'You are editing too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
   const payload = await readJson(request, 256 * 1024)
   if (payload === null) return failure('Invalid JSON.', 422)
   const parsed = postInputSchema.safeParse(payload)
@@ -103,9 +115,7 @@ export async function updatePost(slug: string, request: Request) {
     .eq('id', user.id)
     .maybeSingle()
   const status = parsed.data.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT'
-  if (status === 'PUBLISHED' && !isActiveProfile(profile)) {
-    return failure('Your profile must be verified and active before publishing.', 403)
-  }
+  if (!isActiveProfile(profile)) return failure('Your profile must be active before editing an article.', 403)
 
   const now = new Date().toISOString()
   const updated: Record<string, unknown> = {
@@ -137,6 +147,15 @@ export async function deletePost(slug: string) {
   const { data: existing } = await findPostSlugOwner(supabase, slug)
   if (!existing) return failure('Article not found.', 404)
   if (existing.author_id !== user.id) return failure('You cannot delete this article.', 403)
+
+  const { data: profile } = await supabase.from('profiles').select('status').eq('id', user.id).maybeSingle()
+  if (!isActiveProfile(profile)) return failure('Your profile must be active before deleting an article.', 403)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(user.id, 'posts-delete', 10, '10 m'),
+    'You are deleting articles too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const { error } = await softRemovePost(supabase, existing.id)
   if (error) return failure('Unable to remove article.', 500)
