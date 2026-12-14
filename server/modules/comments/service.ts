@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { extractMentions } from '@/lib/mentions'
 import { createNotification } from '@/lib/notifications'
 import { isActiveProfile } from '@/lib/posts'
+import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
@@ -41,6 +43,12 @@ export async function updateComment(request: Request, commentId: string) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Sign in to edit comments.', 401)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'comments-update', 30, '10 m'),
+    'You are editing comments too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
   const { data: comment, error } = await updateCommentRepo(supabase, commentId, user.id, parsed.data.content)
   if (error) return failure('Unable to update comment.', 400)
   if (!comment) return failure('Comment not found or not owned by you.', 404)
@@ -50,6 +58,12 @@ export async function updateComment(request: Request, commentId: string) {
 export async function deleteComment(request: Request, commentId: string) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Sign in to delete comments.', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'comments-delete', 30, '10 m'),
+    'You are deleting comments too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const { data: comment, error } = await deleteCommentRepo(supabase, commentId, user.id)
   if (error) return failure('Unable to delete comment.', 400)
@@ -63,6 +77,12 @@ export async function createComment(request: Request) {
 
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Sign in to comment.', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'comments-create', 30, '10 m'),
+    'You are commenting too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const { data: profile } = await supabase
     .from('profiles')

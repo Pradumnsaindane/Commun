@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import {
   finalizeProfileSchema,
   isMissingColumnError,
@@ -10,6 +11,7 @@ import {
 import { getRequestContext } from '@/server/http/auth'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import {
   findProfileById,
   findUsernameOwner,
@@ -30,6 +32,12 @@ export async function getOwnProfile() {
 export async function updateOwnProfile(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required.', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'profile-update', 30, '10 m'),
+    'You are updating your profile too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const body = await readJson(request)
   if (body === null) return failure('Invalid request.', 422)
@@ -115,6 +123,12 @@ export async function finalizeProfile(request: Request) {
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required.', 401)
   if (!user.email_confirmed_at) return failure('Verify your email before completing your profile.', 403)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'profile-finalize', 5, '10 m'),
+    'You are submitting profile setup too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const body = await readJson(request)
   if (body === null) return failure('Invalid request.', 422)

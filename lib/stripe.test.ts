@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { siteUrl } from './stripe'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -34,5 +35,31 @@ describe('Stripe configuration guards', () => {
     expect(isStripeConfigured()).toBe(true)
     expect(canBill()).toBe(true)
     expect(getStripe()).not.toBeNull()
+  })
+})
+
+describe('siteUrl', () => {
+  it('uses localhost only in local development', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'local')
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
+    expect(siteUrl()).toBe('http://localhost:3000')
+  })
+
+  it('refuses to create hosted billing links without a configured site origin', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
+    expect(() => siteUrl()).toThrow(/required for the production environment/)
+  })
+
+  it('requires HTTPS and returns only the configured origin outside local', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://commun.dev/')
+    expect(siteUrl()).toBe('https://commun.dev')
+
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'http://commun.dev')
+    expect(() => siteUrl()).toThrow(/must use https/)
   })
 })

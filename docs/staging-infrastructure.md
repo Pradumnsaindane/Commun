@@ -167,7 +167,7 @@ Never use live keys. `npm run verify:infra` refuses `sk_live_` and checks that t
    - TTL is positive and a short-lived key expires;
    - sliding-window rate limiting allows two requests and blocks the third;
    - invalid token returns 401/403 instead of a 200 or app-level 500.
-5. Without KV, the app falls back to in-process rate limiting. That is acceptable for local development only; multi-instance staging must use KV.
+5. Staging and production require Upstash REST credentials. The local process limiter is used only in local development; hosted rate-limit checks return `503` if shared storage is missing or unavailable.
 
 ## 5. Environment variables
 

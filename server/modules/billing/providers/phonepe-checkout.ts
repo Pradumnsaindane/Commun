@@ -13,6 +13,7 @@ import {
 import { phonePeConfig } from '@/lib/phonepe/config'
 import { failure, success, type ServiceResult } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { findMembership } from '@/server/repositories/billing'
 import {
   findActiveProviderSubscription,
@@ -43,7 +44,8 @@ export async function createPhonePeCheckout(
   if (creatorId === userId) return failure('You cannot subscribe to yourself.', 422)
 
   const limit = await enforceRateLimit(`checkout:${userId}`, 'billing-checkout', 5, '1 m')
-  if (!limit.success) return failure('Too many checkout attempts. Try again shortly.', 429)
+  const rateError = rateLimitFailure(limit, 'Too many checkout attempts. Try again shortly.')
+  if (rateError) return rateError
 
   const [planResult, creatorResult, stripeMembershipResult, providerMembershipResult] = await Promise.all([
     findBillingPlan(admin, parsed.data.planId),

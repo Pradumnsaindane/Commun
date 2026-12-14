@@ -12,8 +12,8 @@ Copy `.env.example` to `.env.local` for local development. Never commit real cre
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client + server | Yes | Supabase publishable/anon key; legacy anon name is accepted by helpers |
 | `NEXT_PUBLIC_SITE_URL` | Client + server | Yes | Canonical origin for redirects, sitemap, and robots |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Yes for admin/moderation | Privileged Supabase operations after role checks |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Server only | Recommended | Vercel Upstash rate-limit namespace |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Server only | Alternative | Canonical Upstash names; preferred when both sets are present |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Server only | Required outside local | Upstash REST rate-limit namespace |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Server only | Required outside local | Canonical Upstash names; preferred when both sets are present |
 | `CRON_SECRET` | Server only | For scheduled ingestion | Bearer secret for `/api/v1/news/ingest` |
 | `STRIPE_SECRET_KEY` | Server only | For billing | Stripe API client |
 | `STRIPE_WEBHOOK_SECRET` | Server only | For billing | Verifies webhook signatures |
@@ -27,7 +27,8 @@ Configuration rules:
 - Configure Supabase Site URL and redirect allowlist with exact origins before testing auth.
 - Configure the Stripe webhook endpoint to `https://<origin>/api/webhooks/stripe` and subscribe to the checkout/completion, subscription lifecycle, account, full-refund, and dispute events handled by `app/api/webhooks/stripe/route.ts`.
 - Billing actions return HTTP 503 and hide purchase controls when Stripe variables are missing or still contain `.env.example` placeholders.
-- Placeholder detection lives in `lib/env.ts`. Rate limiting falls back to an in-process window when KV is unconfigured or still points at `your-kv.upstash.io`.
+- Placeholder detection lives in `lib/env.ts`. Production and staging require HTTPS Supabase, a server-only service key, a secure site origin, and Upstash Redis. Rate-limit checks fail closed with HTTP 503 if the shared store is missing or unavailable; the in-process limiter is local-only.
+- `GET /api/health` is a readiness check. It verifies environment configuration and makes a bounded, read-only database probe. It returns only check statuses, never host names, credentials, or user data.
 - Protected pages fail closed (redirect to `/login`) when Supabase is unconfigured or an auth check fails.
 
 ## 2. Preflight checks

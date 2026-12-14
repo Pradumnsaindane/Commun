@@ -53,6 +53,12 @@ export async function proxy(request: NextRequest) {
     return isProtected ? loginRedirect() : response
   }
 
+  // Proxy is only an optimistic navigation gate. API routes authorize inside
+  // their service boundary, while public routes have no reason to call
+  // Supabase Auth. Skipping this network lookup avoids a duplicate auth call
+  // on every API request and removes Auth latency from public pages.
+  if (!isProtected && !authPaths.includes(pathname)) return response
+
   try {
     const supabase = createServerClient(
       getSupabaseUrl(),

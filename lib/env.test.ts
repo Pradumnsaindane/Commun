@@ -8,6 +8,7 @@ import {
   hasSupabaseConfiguration,
   hasUpstashConfiguration,
   isConfiguredValue,
+  isLocal,
   isLoopbackHttpUrl,
   isSecretSupabaseKey,
   requireSupabaseConfiguration,
@@ -94,6 +95,11 @@ describe('environment configuration detection', () => {
         SUPABASE_SERVICE_ROLE_KEY: 'server-only-service-role-key',
       })
     ).toBe(false)
+    expect(hasServiceRoleConfiguration({
+      NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abcdefghijklmnop',
+      SUPABASE_SERVICE_ROLE_KEY: 'sb_publishable_wrong-key-type',
+    })).toBe(false)
   })
 
   it('treats placeholder KV values as unconfigured', () => {
@@ -110,6 +116,16 @@ describe('environment configuration detection', () => {
         UPSTASH_REDIS_REST_TOKEN: 'AXxxxxyyyyzzzz',
       })
     ).toBe(true)
+    expect(hasUpstashConfiguration({
+      UPSTASH_REDIS_REST_URL: '',
+      UPSTASH_REDIS_REST_TOKEN: '',
+      KV_REST_API_URL: 'https://legacy-test.upstash.io',
+      KV_REST_API_TOKEN: 'legacy-token',
+    })).toBe(true)
+    expect(hasUpstashConfiguration({
+      UPSTASH_REDIS_REST_URL: 'https://example.com',
+      UPSTASH_REDIS_REST_TOKEN: 'token',
+    })).toBe(false)
   })
 })
 
@@ -124,15 +140,20 @@ describe('strict environment accessors', () => {
     NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_hostedtestkey',
     SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_hostedtestkey',
+    NEXT_PUBLIC_SITE_URL: 'https://staging.commun.dev',
+    UPSTASH_REDIS_REST_URL: 'https://hostedtest.upstash.io',
+    UPSTASH_REDIS_REST_TOKEN: 'upstash-hosted-test-token',
   }
 
   it('resolves environment names and rejects unknown values', () => {
     expect(resolveEnvName({})).toBe('local')
+    expect(resolveEnvName({ NODE_ENV: 'production' })).toBe('production')
     expect(resolveEnvName({ NEXT_PUBLIC_APP_ENV: 'staging' })).toBe('staging')
     expect(resolveEnvName({ NEXT_PUBLIC_APP_ENV: 'production' })).toBe('production')
     expect(() => resolveEnvName({ NEXT_PUBLIC_APP_ENV: 'preview' })).toThrow(
       /Unrecognized NEXT_PUBLIC_APP_ENV/
     )
+    expect(isLocal({ NEXT_PUBLIC_APP_ENV: 'preview' })).toBe(false)
   })
 
   it('accepts only loopback HTTP URLs as loopback', () => {
@@ -192,6 +213,7 @@ describe('strict environment accessors', () => {
   it('returns null for absent or placeholder service-role keys', () => {
     expect(getServiceRoleKey({})).toBeNull()
     expect(getServiceRoleKey({ SUPABASE_SERVICE_ROLE_KEY: 'server-only-service-role-key' })).toBeNull()
+    expect(getServiceRoleKey({ SUPABASE_SERVICE_ROLE_KEY: 'sb_publishable_not_a_secret' })).toBeNull()
     expect(getServiceRoleKey(hostedSupabase)).toBe('sb_secret_hostedtestkey')
   })
 
@@ -217,6 +239,18 @@ describe('strict environment accessors', () => {
       true
     )
     expect(validation.problems.some((p) => p.includes('SUPABASE_SERVICE_ROLE_KEY'))).toBe(true)
+  })
+
+  it('requires a secure site origin and shared rate-limit store outside local', () => {
+    const validation = validateEnv({
+      ...hostedSupabase,
+      NEXT_PUBLIC_APP_ENV: 'production',
+      NEXT_PUBLIC_SITE_URL: 'http://commun.dev',
+      UPSTASH_REDIS_REST_URL: '',
+      UPSTASH_REDIS_REST_TOKEN: '',
+    })
+    expect(validation.problems.some((p) => p.includes('secure https:// origin'))).toBe(true)
+    expect(validation.problems.some((p) => p.includes('Upstash Redis credentials'))).toBe(true)
   })
 })
 
@@ -302,12 +336,18 @@ describe('publishable key preference and legacy fallback', () => {
       NEXT_PUBLIC_SUPABASE_URL: url,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: newKey,
       SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_abcdefghijklmnop',
+      NEXT_PUBLIC_SITE_URL: 'https://staging.commun.dev',
+      UPSTASH_REDIS_REST_URL: 'https://staging-test.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'staging-test-token',
     })
     const viaLegacy = validateEnv({
       NEXT_PUBLIC_APP_ENV: 'staging',
       NEXT_PUBLIC_SUPABASE_URL: url,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: legacyKey,
       SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_abcdefghijklmnop',
+      NEXT_PUBLIC_SITE_URL: 'https://staging.commun.dev',
+      KV_REST_API_URL: 'https://staging-legacy-test.upstash.io',
+      KV_REST_API_TOKEN: 'staging-test-token',
     })
     expect(viaNew.supabase.publishableKey).toBe(true)
     expect(viaNew.supabase.anonKey).toBe(true)

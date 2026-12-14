@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { createNotification } from '@/lib/notifications'
 import { isActiveProfile } from '@/lib/posts'
+import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { getRequestContext } from '@/server/http/auth'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 import {
@@ -39,6 +41,12 @@ export async function togglePostInteraction(request: Request) {
     .eq('id', user.id)
     .maybeSingle()
   if (!isActiveProfile(profile)) return failure('Complete your profile before interacting.', 403)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'post-interactions', 60, '1 m'),
+    'You are interacting too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const { postId, action } = parsed.data
   const removing = action === 'unlike' || action === 'unsave'
@@ -103,6 +111,12 @@ export async function followDeveloper(request: Request) {
   if (!user) return failure('Authentication required', 401)
   if (parsed.data.followingId === user.id) return failure('You cannot follow yourself', 409)
 
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'follows-create', 30, '10 m'),
+    'You are following developers too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('status')
@@ -132,6 +146,12 @@ export async function unfollowDeveloper(request: Request) {
 
   const { supabase, user } = await getRequestContext()
   if (!user) return failure('Authentication required', 401)
+
+  const rateError = rateLimitFailure(
+    await enforceRateLimit(requestKey(request, user.id), 'follows-delete', 60, '10 m'),
+    'You are unfollowing developers too quickly. Try again shortly.'
+  )
+  if (rateError) return rateError
 
   const { error } = await deleteFollow(supabase, user.id, parsed.data.followingId)
   if (error) return failure('Could not unfollow developer', 500)

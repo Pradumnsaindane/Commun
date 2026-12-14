@@ -1,6 +1,7 @@
 import { getRequestContext, isActiveProfile } from '@/server/http/auth'
 import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { addCommunityProjectMemberSchema, communityProjectSlug, createCommunityProjectSchema } from '@/lib/community-projects'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
 
@@ -12,7 +13,8 @@ export async function createCommunityProject(request: Request) {
   if (!user.email_confirmed_at) return failure('Verify your email before creating a project.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-projects', 5, '10 m')
-  if (!rate.success) return failure('You have created projects too quickly. Try again in a few minutes.', 429)
+  const rateError = rateLimitFailure(rate, 'You have created projects too quickly. Try again in a few minutes.')
+  if (rateError) return rateError
 
   const parsed = createCommunityProjectSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? 'Check the project details.', 422)
@@ -45,7 +47,8 @@ export async function addCommunityProjectMember(projectId: string, request: Requ
   if (!user.email_confirmed_at) return failure('Verify your email before managing project members.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-project-members', 12, '10 m')
-  if (!rate.success) return failure('You are adding members too quickly. Try again shortly.', 429)
+  const rateError = rateLimitFailure(rate, 'You are adding members too quickly. Try again shortly.')
+  if (rateError) return rateError
 
   const parsed = addCommunityProjectMemberSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? 'Enter a valid username.', 422)

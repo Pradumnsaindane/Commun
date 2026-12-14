@@ -145,7 +145,9 @@ Status conventions:
 
 ## Rate limiting
 
-`lib/rate-limit.ts` uses Upstash Redis when `UPSTASH_REDIS_REST_*` or `KV_REST_API_*` variables are configured. When they are absent, it uses an in-process fixed-window fallback so rate-limited routes do not fail closed with HTTP 500. Shared Redis is required for correct limits across multiple server instances.
+`lib/rate-limit.ts` uses Upstash Redis when `UPSTASH_REDIS_REST_*` or `KV_REST_API_*` variables are configured. The bounded in-process fallback is local-development only. Staging and production fail closed when shared Redis is missing or unavailable and return `503` with code `RATE_LIMIT_UNAVAILABLE`; callers that exceed a configured limit receive `429`, `Retry-After`, and code `RATE_LIMITED`. Authenticated limits are keyed by account, while the public username-availability limit uses Vercel's platform-supplied client IP.
+
+`GET /api/health` is a public readiness probe. It returns `200` only when deployment configuration, Supabase database access, and the hosted rate-limit store are ready. It performs read-only dependency checks and does not include credentials, database records, or provider error details in its response.
 
 ## Adding a new endpoint
 

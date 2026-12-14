@@ -4,6 +4,7 @@ import { enforceRateLimit, requestKey } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 import { failure, success } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import { findReportTarget, insertReport, listReportsByReporter } from '@/server/repositories/reports'
 
 const reportSchema = z.object({
@@ -26,11 +27,8 @@ export async function submitReport(request: Request) {
   if (!canPublish(context)) return failure('Your account must be active to submit a report.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, context.user.id), 'reports', 5, '10 m')
-  if (!rate.success) {
-    return failure('Too many reports. Try again later.', 429, {
-      headers: { 'content-type': 'application/json', 'retry-after': String(rate.retryAfter) },
-    })
-  }
+  const rateError = rateLimitFailure(rate, 'Too many reports. Try again later.')
+  if (rateError) return rateError
 
   const parsed = reportSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Please provide a valid report.', 422)

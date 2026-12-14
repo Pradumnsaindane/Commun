@@ -79,7 +79,10 @@ export function isLoopbackHttpUrl(value: string): boolean {
 }
 
 export function resolveEnvName(env: EnvLike = process.env): EnvName {
-  const raw = (env.NEXT_PUBLIC_APP_ENV ?? 'local').trim().toLowerCase()
+  // Never let a production Next.js runtime silently inherit local-only
+  // behavior because the operator forgot to set NEXT_PUBLIC_APP_ENV.
+  const defaultName = env.NODE_ENV === 'production' ? 'production' : 'local'
+  const raw = (env.NEXT_PUBLIC_APP_ENV ?? defaultName).trim().toLowerCase()
   switch (raw) {
     case 'local':
       return 'local'
@@ -98,7 +101,9 @@ export function isLocal(env: EnvLike = process.env): boolean {
   try {
     return resolveEnvName(env) === 'local'
   } catch {
-    return true
+    // Invalid environment labels must fail closed, never enable local-only
+    // fallbacks or relaxed configuration rules.
+    return false
   }
 }
 
@@ -232,6 +237,7 @@ export function getServiceRoleKey(env: EnvLike = process.env): string | null {
   const trimmed = (raw ?? '').trim()
   if (!trimmed) return null
   if (!isConfiguredValue(trimmed)) return null
+  if (!isSecretSupabaseKey(trimmed)) return null
   return trimmed
 }
 
@@ -282,12 +288,30 @@ export function validateEnv(env: EnvLike = process.env): EnvValidation {
 
   const serviceRole = getServiceRoleKey(env) !== null
   if (!serviceRole && envName !== 'local') {
-    problems.push(
-      `SUPABASE_SERVICE_ROLE_KEY is not configured for the ${envName} environment.`
-    )
+    const configuredButInvalid = isConfiguredValue(env.SUPABASE_SERVICE_ROLE_KEY)
+    problems.push(configuredButInvalid
+      ? 'SUPABASE_SERVICE_ROLE_KEY must be a Supabase secret key (sb_secret_*) or service_role JWT.'
+      : `SUPABASE_SERVICE_ROLE_KEY is not configured for the ${envName} environment.`)
   }
 
   const appUrl = getAppUrl(env)
+  if (envName !== 'local') {
+    if (!appUrl) {
+      problems.push(`NEXT_PUBLIC_SITE_URL is required for the ${envName} environment.`)
+    } else {
+      try {
+        const parsed = new URL(appUrl)
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+          problems.push(`NEXT_PUBLIC_SITE_URL must be a secure https:// origin for ${envName}.`)
+        }
+      } catch {
+        problems.push('NEXT_PUBLIC_SITE_URL must be a valid absolute URL.')
+      }
+    }
+    if (!hasUpstashConfiguration(env)) {
+      problems.push(`Upstash Redis credentials are required for distributed rate limiting in ${envName}.`)
+    }
+  }
 
   return {
     envName,
@@ -332,11 +356,29 @@ export function hasSupabaseConfiguration(env: EnvLike = process.env): boolean {
 }
 
 export function hasServiceRoleConfiguration(env: EnvLike = process.env): boolean {
-  return hasSupabaseConfiguration(env) && isConfiguredValue(env.SUPABASE_SERVICE_ROLE_KEY)
+  return hasSupabaseConfiguration(env) && getServiceRoleKey(env) !== null
+}
+
+export function getUpstashConfiguration(env: EnvLike = process.env): { url: string; token: string } | null {
+  const pair = [
+    [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN],
+    [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
+  ].find(([url, token]) => isConfiguredValue(url) && isConfiguredValue(token))
+  const url = pair?.[0]?.trim()
+  const token = pair?.[1]?.trim()
+  if (!url || !token) return null
+
+  try {
+    const parsed = new URL(url)
+    const trustedHost = parsed.hostname === 'upstash.io' || parsed.hostname.endsWith('.upstash.io')
+    if (parsed.protocol !== 'https:' || !trustedHost || parsed.username || parsed.password) return null
+  } catch {
+    return null
+  }
+
+  return { url, token }
 }
 
 export function hasUpstashConfiguration(env: EnvLike = process.env): boolean {
-  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL
-  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN
-  return isConfiguredValue(url) && /^https:\/\//i.test(url) && isConfiguredValue(token)
+  return getUpstashConfiguration(env) !== null
 }

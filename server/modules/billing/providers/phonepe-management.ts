@@ -9,6 +9,7 @@ import { cancelPhonePeSubscription, initiatePhonePeRefund, PhonePeApiError } fro
 import { phonePeConfig } from '@/lib/phonepe/config'
 import { failure, success, type ServiceResult } from '@/server/http/result'
 import { readJson } from '@/server/http/response'
+import { rateLimitFailure } from '@/server/http/rate-limit'
 import {
   findProviderPaymentById,
   findProviderSubscriptionById,
@@ -36,7 +37,8 @@ export async function cancelPhonePeMembership(
   if (!admin) return failure('Payments are not configured on this deployment.', 503)
 
   const limit = await enforceRateLimit(`billing-cancel:${context.user.id}`, 'billing-cancel', 5, '1 m')
-  if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
+  const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
+  if (rateError) return rateError
 
   const subscriptions = await listProviderSubscriptionsForSubscriber(admin, context.user.id)
   const candidates = (subscriptions.data ?? []).filter(
@@ -87,7 +89,8 @@ export async function requestPhonePeRefund(
   if (!admin) return failure('Payments are not configured on this deployment.', 503)
 
   const limit = await enforceRateLimit(`billing-refund:${context.user.id}`, 'billing-refund', 5, '1 m')
-  if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
+  const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
+  if (rateError) return rateError
 
   const payment = await findProviderPaymentById(admin, parsed.data.paymentId)
   if (!payment.data) return failure('Payment not found.', 404)
