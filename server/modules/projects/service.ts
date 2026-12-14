@@ -21,7 +21,8 @@ export async function createCommunityProject(request: Request) {
   if (!isActiveProfile(profile)) return failure('Complete your profile before creating a project.', 403)
 
   const input = parsed.data
-  const { data, error } = await supabase.from('community_projects').insert({
+  const project = {
+    id: crypto.randomUUID(),
     owner_id: user.id,
     title: input.title,
     slug: communityProjectSlug(input.title),
@@ -31,10 +32,11 @@ export async function createCommunityProject(request: Request) {
     website_url: input.websiteUrl ?? null,
     visibility: input.visibility,
     status: input.status,
-  }).select('id,slug').single()
+  }
+  const { error } = await supabase.from('community_projects').insert(project)
 
-  if (error || !data) return failure('Unable to save this project. Please try again.', 500)
-  return success({ project: data }, 201, privateHeaders)
+  if (error) return failure('Unable to save this project. Please try again.', 500)
+  return success({ project: { id: project.id, slug: project.slug } }, 201, privateHeaders)
 }
 
 export async function addCommunityProjectMember(projectId: string, request: Request) {

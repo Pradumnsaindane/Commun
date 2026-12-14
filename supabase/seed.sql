@@ -81,7 +81,13 @@ values
     '22222222-2222-4222-8222-222222222222', 'Bob Local', 'bob-local',
     'Local seed user B.', 'USER', 'ACTIVE', true
   )
-on conflict (id) do nothing;
+on conflict (id) do update set
+  display_name = excluded.display_name,
+  username = excluded.username,
+  bio = excluded.bio,
+  role = excluded.role,
+  status = excluded.status,
+  onboarding_completed = excluded.onboarding_completed;
 
 insert into public.topics (id, name, slug, description)
 values (

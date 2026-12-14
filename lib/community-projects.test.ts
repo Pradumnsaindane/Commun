@@ -30,6 +30,7 @@ describe('Commun project inputs', () => {
 
   it('normalizes member usernames and creates URL-safe slugs', () => {
     expect(addCommunityProjectMemberSchema.parse({ username: 'Build_Together' }).username).toBe('build_together')
+    expect(addCommunityProjectMemberSchema.parse({ username: 'Bob-Local' }).username).toBe('bob-local')
     expect(communityProjectSlug('Build Together!')).toMatch(/^build-together-[a-f0-9]{8}$/)
   })
 })
