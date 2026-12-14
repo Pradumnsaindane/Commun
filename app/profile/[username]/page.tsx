@@ -7,7 +7,7 @@ import { DeveloperCard, type Developer } from '@/components/discovery/developer-
 import { isMembershipActive, membershipFor, type MembershipState } from '@/lib/monetization'
 import { isBillingConfigured, isPhonePeNewProvider } from '@/lib/billing/config'
 import { SubscribeButton } from '@/components/billing/subscribe-button'
-import { normalizeGithub, normalizeUrl, profileCompleteness } from '@/lib/profile'
+import { isMissingColumnError, normalizeGithub, normalizeUrl, profileCompleteness } from '@/lib/profile'
 
 type ProfileRow = {
   id: string
@@ -26,14 +26,29 @@ type ProfileRow = {
   technologies?: string[] | null
 }
 
+const PUBLIC_PROFILE_COLUMNS = 'id,display_name,username,bio,avatar_url,website,github,interests,headline,location,portfolio_url,cover_image_path,skills,technologies,technical_background'
+const LEGACY_PUBLIC_PROFILE_COLUMNS = 'id,display_name,username,bio,avatar_url,website,github,interests'
+
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params
   if (!hasSupabaseConfiguration()) return <main className="mx-auto min-h-screen max-w-5xl px-5 py-12"><DataUnavailable title="Developer profiles are not connected yet." description={`Commun cannot look up @${username} until the profile database is configured.`} href="/discover" action="Back to developers" /></main>
   const supabase = await createClient()
-  const [{ data: profileData, error: profileError }, { data: { user } }] = await Promise.all([
-    supabase.from('profiles').select('*').ilike('username', username).maybeSingle(),
+  const [{ data: initialProfileData, error: initialProfileError }, { data: { user } }] = await Promise.all([
+    supabase.from('profiles').select(PUBLIC_PROFILE_COLUMNS).ilike('username', username).maybeSingle(),
     supabase.auth.getUser(),
   ])
+  let profileData = initialProfileData as ProfileRow | null
+  let profileError = initialProfileError
+  if (profileError && isMissingColumnError(profileError)) {
+    // Keep public profiles readable while a deployment's database migrations catch up.
+    const legacyProfile = await supabase
+      .from('profiles')
+      .select(LEGACY_PUBLIC_PROFILE_COLUMNS)
+      .ilike('username', username)
+      .maybeSingle()
+    profileData = legacyProfile.data as ProfileRow | null
+    profileError = legacyProfile.error
+  }
   if (profileError) return <main className="mx-auto min-h-screen max-w-5xl px-5 py-12"><DataUnavailable title="This profile could not be loaded." description="The community data service is temporarily unavailable. Try again in a moment." href="/discover" action="Back to developers" /></main>
   if (!profileData?.username) notFound()
   const profile = profileData as ProfileRow
@@ -75,7 +90,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
 
         <section className="glass-surface glass-floating mt-7 overflow-hidden rounded-2xl">
           <div
-            className="h-28 w-full bg-gradient-to-r from-accent/25 via-accent/10 to-transparent sm:h-36"
+            className="h-28 w-full bg-linear-to-r from-accent/25 via-accent/10 to-transparent sm:h-36"
             style={cover ? { backgroundImage: `url("${cover}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
             aria-hidden="true"
           />
@@ -106,7 +121,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
               )}
             </div>
 
-            <p className="mt-7 max-w-2xl break-words text-sm leading-7 text-muted sm:text-base">
+            <p className="mt-7 max-w-2xl wrap-break-word text-sm leading-7 text-muted sm:text-base">
               {profile.bio || 'This developer has not added a bio yet.'}
             </p>
 

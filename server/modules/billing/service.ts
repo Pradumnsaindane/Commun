@@ -54,6 +54,7 @@ export async function createCheckout(request: Request) {
   if (creatorId === userId) return failure('You cannot subscribe to yourself.', 422)
 
   const limit = await enforceRateLimit(`checkout:${userId}`, 'billing-checkout', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many checkout attempts. Try again shortly.', 429)
 
   const stripe = getStripe()
@@ -137,6 +138,7 @@ export async function startConnect() {
   if (context.status !== 'ACTIVE') return failure('Your account must be active to receive payouts.', 403)
 
   const limit = await enforceRateLimit(`connect:${context.user.id}`, 'billing-connect', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const stripe = getStripe()
@@ -185,6 +187,7 @@ export async function createBillingPortal() {
   if (!context) return failure('Sign in to manage billing.', 401)
 
   const limit = await enforceRateLimit(`portal:${context.user.id}`, 'billing-portal', 5, '1 m')
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const stripe = getStripe()

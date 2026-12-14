@@ -147,16 +147,16 @@ export function Hero() {
                     <div className="rounded-xl border border-border bg-surface p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[10px] text-muted uppercase">To Do</span>
-                        <span className="text-[10px] rounded bg-border px-1.5 py-0.5 text-muted">3</span>
+                        <span className="text-[10px] rounded-sm bg-border px-1.5 py-0.5 text-muted">3</span>
                       </div>
-                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-sm">
+                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-xs">
                         <p className="text-xs font-medium text-foreground">Multi-region database replica failover plan</p>
                         <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
                           <span>High Priority</span>
                           <span>Nov 12</span>
                         </div>
                       </div>
-                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-sm">
+                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-xs">
                         <p className="text-xs font-medium text-foreground">Service Level Objectives definition</p>
                         <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
                           <span>Team Docs</span>
@@ -168,16 +168,16 @@ export function Hero() {
                     <div className="rounded-xl border border-border bg-surface p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[10px] text-accent uppercase">In Progress</span>
-                        <span className="text-[10px] rounded bg-accent/20 text-accent px-1.5 py-0.5">2</span>
+                        <span className="text-[10px] rounded-sm bg-accent/20 text-accent px-1.5 py-0.5">2</span>
                       </div>
-                      <div className="rounded-lg border border-accent/30 bg-background p-2.5 shadow-sm">
+                      <div className="rounded-lg border border-accent/30 bg-background p-2.5 shadow-xs">
                         <p className="text-xs font-medium text-foreground">Automated rate-limiting policy audit</p>
                         <div className="mt-2 flex items-center justify-between text-[10px]">
                           <span className="text-accent font-medium">In Review</span>
                           <span className="text-muted">Assigned: Elena R.</span>
                         </div>
                       </div>
-                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-sm">
+                      <div className="rounded-lg border border-border/80 bg-background p-2.5 shadow-xs">
                         <p className="text-xs font-medium text-foreground">Real-time alert dispatch integration</p>
                         <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
                           <span>In Development</span>
@@ -189,7 +189,7 @@ export function Hero() {
                     <div className="rounded-xl border border-border bg-surface p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[10px] text-emerald-700 uppercase">Completed</span>
-                        <span className="text-[10px] rounded bg-emerald-500/20 text-emerald-700 px-1.5 py-0.5">8</span>
+                        <span className="text-[10px] rounded-sm bg-emerald-500/20 text-emerald-700 px-1.5 py-0.5">8</span>
                       </div>
                       <div className="rounded-lg border border-border/80 bg-background p-2.5 opacity-80">
                         <p className="text-xs font-medium text-muted line-through">Security key rotation runbook</p>

@@ -44,7 +44,7 @@ function isActivePath(pathname: string, href?: string) {
 
 function SoonChip() {
   return (
-    <span className="ml-auto rounded border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-subtle">
+    <span className="ml-auto rounded-sm border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-widest text-subtle">
       Soon
     </span>
   )
@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMobileMenuOpen(false)
     const client = createClient()
     await client.auth.signOut()
-    router.push('/login')
+    router.push('/feed')
   }
 
   useEffect(() => {
@@ -258,9 +258,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 name="q"
                 type="search"
                 placeholder="Search developers, articles, discussions..."
-                className="w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-12 text-sm text-foreground placeholder:text-muted outline-none transition-colors focus:border-accent"
+                className="w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-12 text-sm text-foreground placeholder:text-muted outline-hidden transition-colors focus:border-accent"
               />
-              <kbd className="pointer-events-none absolute right-3 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted">
+              <kbd className="pointer-events-none absolute right-3 rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted">
                 ⌘K
               </kbd>
             </div>
@@ -341,18 +341,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                           role="menuitem"
                           type="button"
                           onClick={() => void handleLogout()}
-                          className="flex min-h-9 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                          className="flex min-h-9 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/20"
                         >
-                          Log out
+                          Disconnect session
                         </button>
                       ) : (
                         <Link
                           role="menuitem"
-                          href="/login"
+                          href="/create-profile"
                           onClick={() => setUserMenuOpen(false)}
                           className="flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-accent transition-colors hover:bg-surface"
                         >
-                          Log in
+                          Create profile
                         </Link>
                       )}
                     </div>
@@ -406,7 +406,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
           <div
-            className="fixed inset-0 bg-[hsl(var(--foreground)/0.10)] backdrop-blur-sm"
+            className="fixed inset-0 bg-[hsl(var(--foreground)/0.10)] backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />

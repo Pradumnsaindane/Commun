@@ -12,6 +12,7 @@ export async function createCommunityProject(request: Request) {
   if (!user.email_confirmed_at) return failure('Verify your email before creating a project.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-projects', 5, '10 m')
+  if (!rate.available) return failure('Project creation is temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) return failure('You have created projects too quickly. Try again in a few minutes.', 429)
 
   const parsed = createCommunityProjectSchema.safeParse(await readJson(request))
@@ -43,6 +44,7 @@ export async function addCommunityProjectMember(projectId: string, request: Requ
   if (!user.email_confirmed_at) return failure('Verify your email before managing project members.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, user.id), 'community-project-members', 12, '10 m')
+  if (!rate.available) return failure('Team changes are temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) return failure('You are adding members too quickly. Try again shortly.', 429)
 
   const parsed = addCommunityProjectMemberSchema.safeParse(await readJson(request))

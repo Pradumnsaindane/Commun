@@ -82,7 +82,7 @@ export function PostOwnerActions({
               value={linkUrl}
               onChange={(event) => setLinkUrl(event.target.value)}
               type="url"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm outline-none focus:border-accent"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm outline-hidden focus:border-accent"
               aria-label="Link URL"
             />
           )}
@@ -90,7 +90,7 @@ export function PostOwnerActions({
             <select
               value={language}
               onChange={(event) => setLanguage(normalizeLanguage(event.target.value))}
-              className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+              className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-hidden focus:border-accent"
               aria-label="Code language"
             >
               {HIGHLIGHT_LANGUAGES.map((option) => <option key={option} value={option}>{LANGUAGE_LABELS[option]}</option>)}
@@ -100,7 +100,7 @@ export function PostOwnerActions({
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={initialType === 'SNIPPET' ? 10 : 5}
-            className={`w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-accent ${initialType === 'SNIPPET' ? 'font-mono text-[13px] leading-6' : ''}`}
+            className={`w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-hidden focus:border-accent ${initialType === 'SNIPPET' ? 'font-mono text-[13px] leading-6' : ''}`}
             aria-label="Post content"
           />
           <div className="flex justify-end">

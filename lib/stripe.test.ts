@@ -8,6 +8,7 @@ afterEach(() => {
 describe('Stripe configuration guards', () => {
   it('treats .env.example values as unconfigured', async () => {
     vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'local')
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_your-secret-key')
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_your-webhook-secret')
     vi.stubEnv('STRIPE_PRICE_MEMBERSHIP_MONTHLY', 'price_your-monthly-membership')
@@ -25,6 +26,7 @@ describe('Stripe configuration guards', () => {
 
   it('enables billing only with a test secret, webhook secret, and price', async () => {
     vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'local')
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_51Nabcdefghijklmnop')
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_abcdefghijklmnop')
     vi.stubEnv('STRIPE_PRICE_MEMBERSHIP_MONTHLY', 'price_1Nabcdefghijklmnop')
@@ -34,5 +36,39 @@ describe('Stripe configuration guards', () => {
     expect(isStripeConfigured()).toBe(true)
     expect(canBill()).toBe(true)
     expect(getStripe()).not.toBeNull()
+  })
+
+  it('accepts restricted test keys in staging', async () => {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'staging')
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_test_51Nabcdefghijklmnop')
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_abcdefghijklmnop')
+    vi.stubEnv('STRIPE_PRICE_MEMBERSHIP_MONTHLY', 'price_1Nabcdefghijklmnop')
+
+    const { canBill, getStripe, isStripeConfigured } = await import('./stripe')
+
+    expect(isStripeConfigured()).toBe(true)
+    expect(canBill()).toBe(true)
+    expect(getStripe()).not.toBeNull()
+  })
+
+  it('rejects live keys in staging and test keys in production', async () => {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'staging')
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_live_51Nabcdefghijklmnop')
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_abcdefghijklmnop')
+    vi.stubEnv('STRIPE_PRICE_MEMBERSHIP_MONTHLY', 'price_1Nabcdefghijklmnop')
+
+    let stripe = await import('./stripe')
+    expect(stripe.stripeSecretKey()).toBe('')
+    expect(stripe.canBill()).toBe(false)
+
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production')
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_51Nabcdefghijklmnop')
+
+    stripe = await import('./stripe')
+    expect(stripe.stripeSecretKey()).toBe('')
+    expect(stripe.canBill()).toBe(false)
   })
 })

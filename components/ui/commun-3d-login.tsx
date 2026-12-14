@@ -291,7 +291,7 @@ export function Commun3DLogin({
               transformStyle: 'preserve-3d',
             }}
           >
-            <div className="absolute inset-0 rounded-full border border-white/70 bg-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-sm" />
+            <div className="absolute inset-0 rounded-full border border-white/70 bg-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xs" />
 
             {/* Orbital rings */}
             <div className="absolute left-1/2 top-1/2 h-[74%] w-[74%] -translate-x-1/2 -translate-y-1/2" style={{ transformStyle: 'preserve-3d' }}>
@@ -325,7 +325,7 @@ export function Commun3DLogin({
               {particles.map((particle, index) => (
                 <motion.span
                   key={`particle-${index}`}
-                  className="absolute rounded-full bg-[var(--commun-login-accent)]"
+                  className="absolute rounded-full bg-(--commun-login-accent)"
                   style={{
                     left: particle.left,
                     top: particle.top,
@@ -354,7 +354,7 @@ export function Commun3DLogin({
               <motion.div
                 key={label}
                 aria-hidden="true"
-                className={`absolute ${position} flex h-10 w-10 items-center justify-center rounded-xl border border-[#DBEAFE] bg-white/90 text-[var(--commun-login-accent)] shadow-[0_12px_28px_-18px_var(--commun-login-accent-glow)] backdrop-blur md:h-12 md:w-12`}
+                className={`absolute ${position} flex h-10 w-10 items-center justify-center rounded-xl border border-[#DBEAFE] bg-white/90 text-(--commun-login-accent) shadow-[0_12px_28px_-18px_var(--commun-login-accent-glow)] backdrop-blur-sm md:h-12 md:w-12`}
                 animate={reduceMotion ? undefined : { y: [0, -drift, 0], rotate: [-3, 3, -3] }}
                 transition={{ duration, delay, repeat: Infinity, ease: 'easeInOut' }}
               >
@@ -392,7 +392,7 @@ export function Commun3DLogin({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
           >
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--commun-login-accent)]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-(--commun-login-accent)">
               COMMUN / DEVELOPER NETWORK
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-[#0F172A] sm:text-4xl lg:text-5xl">
@@ -421,7 +421,7 @@ export function Commun3DLogin({
             </div>
 
             <div className="mt-8">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--commun-login-accent)]">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-(--commun-login-accent)">
                 Commun / Identity
               </p>
               <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#0F172A]">Welcome back</h2>
@@ -454,7 +454,7 @@ export function Commun3DLogin({
                     onBlur={() => setFocusedField(null)}
                     aria-invalid={Boolean(fieldErrors.email)}
                     aria-describedby={fieldErrors.email ? 'commun-login-email-error' : undefined}
-                    className="h-full w-full bg-transparent text-sm text-[#0F172A] outline-none placeholder:text-[#94A3B8]"
+                    className="h-full w-full bg-transparent text-sm text-[#0F172A] outline-hidden placeholder:text-[#94A3B8]"
                   />
                 </motion.div>
                 <div className="mt-1.5">
@@ -471,7 +471,7 @@ export function Commun3DLogin({
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={status === 'loading'}
-                    className="text-xs font-medium text-[var(--commun-login-accent)] transition hover:text-[#1D4ED8] disabled:opacity-60"
+                    className="text-xs font-medium text-(--commun-login-accent) transition hover:text-[#1D4ED8] disabled:opacity-60"
                   >
                     Forgot password?
                   </button>
@@ -496,7 +496,7 @@ export function Commun3DLogin({
                     onBlur={() => setFocusedField(null)}
                     aria-invalid={Boolean(fieldErrors.password)}
                     aria-describedby={fieldErrors.password ? 'commun-login-password-error' : undefined}
-                    className="h-full w-full bg-transparent text-sm text-[#0F172A] outline-none placeholder:text-[#94A3B8]"
+                    className="h-full w-full bg-transparent text-sm text-[#0F172A] outline-hidden placeholder:text-[#94A3B8]"
                   />
                   <button
                     type="button"
@@ -598,7 +598,7 @@ export function Commun3DLogin({
               <button
                 type="button"
                 onClick={onSignup}
-                className="font-semibold text-[var(--commun-login-accent)] transition hover:text-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+                className="font-semibold text-(--commun-login-accent) transition hover:text-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
               >
                 Create an account
               </button>

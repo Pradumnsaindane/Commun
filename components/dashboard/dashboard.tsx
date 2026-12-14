@@ -153,7 +153,7 @@ function Header({ profile }: { profile: DashboardProfile }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border/80 bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-border/80 bg-background/90 backdrop-blur-sm">
       <div className="flex h-[73px] items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/dashboard" className="font-mono text-lg font-bold tracking-tight lg:hidden">
           commun<span className="text-accent">.</span>
@@ -165,7 +165,7 @@ function Header({ profile }: { profile: DashboardProfile }) {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search developers, articles, topics"
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent outline-hidden placeholder:text-muted"
           />
         </form>
         <div className="ml-auto flex items-center gap-2">
@@ -464,7 +464,7 @@ export function Dashboard({
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-border bg-surface/95 p-3 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-border bg-surface/95 p-3 backdrop-blur-sm lg:hidden"
       >
         <Link href="/dashboard" className="text-xs font-semibold text-accent">
           Home

@@ -50,6 +50,7 @@ export async function submitFeedback(request: Request) {
   if (context.status !== 'ACTIVE') return failure('Your account must be active to send feedback.', 403)
 
   const limit = await enforceRateLimit(requestKey(request, context.user.id), 'beta-feedback', 5, '1 m')
+  if (!limit.available) return failure('Feedback is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) {
     return failure('Too many feedback submissions. Try again shortly.', 429, {
       headers: { 'Retry-After': String(limit.retryAfter) },

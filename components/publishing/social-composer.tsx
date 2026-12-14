@@ -94,7 +94,7 @@ export function SocialComposer({ authorName }: { authorName: string }) {
             onChange={(event) => setTitle(event.target.value)}
             maxLength={120}
             placeholder="A short headline"
-            className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+            className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-hidden focus:border-accent"
           />
         </label>
 
@@ -107,7 +107,7 @@ export function SocialComposer({ authorName }: { authorName: string }) {
               type="url"
               inputMode="url"
               placeholder="https://example.dev/article"
-              className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm outline-hidden focus:border-accent"
             />
           </label>
         )}
@@ -118,7 +118,7 @@ export function SocialComposer({ authorName }: { authorName: string }) {
             <select
               value={language}
               onChange={(event) => setLanguage(normalizeLanguage(event.target.value))}
-              className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-hidden focus:border-accent"
             >
               {HIGHLIGHT_LANGUAGES.map((option) => (
                 <option key={option} value={option}>{LANGUAGE_LABELS[option]}</option>
@@ -143,7 +143,7 @@ export function SocialComposer({ authorName }: { authorName: string }) {
                   ? 'Why is this worth another developer’s time?'
                   : 'What are you building, learning, or thinking about?'
             }
-            className={`mt-1.5 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-accent ${type === 'SNIPPET' ? 'font-mono text-[13px] leading-6' : ''}`}
+            className={`mt-1.5 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm outline-hidden focus:border-accent ${type === 'SNIPPET' ? 'font-mono text-[13px] leading-6' : ''}`}
           />
           <span className="mt-1 block text-right font-mono text-[10px] text-muted">{body.length}/{limit}</span>
         </label>

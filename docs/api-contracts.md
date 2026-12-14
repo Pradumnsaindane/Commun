@@ -145,7 +145,7 @@ Status conventions:
 
 ## Rate limiting
 
-`lib/rate-limit.ts` uses Upstash Redis when `UPSTASH_REDIS_REST_*` or `KV_REST_API_*` variables are configured. When they are absent, it uses an in-process fixed-window fallback so rate-limited routes do not fail closed with HTTP 500. Shared Redis is required for correct limits across multiple server instances.
+`lib/rate-limit.ts` uses Upstash Redis when `UPSTASH_REDIS_REST_*` or `KV_REST_API_*` variables are configured. The in-process fixed-window fallback is local-development only. Staging and production fail closed with HTTP 503 when shared Redis is missing or unavailable; HTTP 429 means a configured limiter rejected the request.
 
 ## Adding a new endpoint
 

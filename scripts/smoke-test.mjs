@@ -160,11 +160,32 @@ async function main() {
         return { pass: false, details: `Expected HTTP redirect (302/307), received HTTP ${res.status}` };
       }
 
-      if (!location.includes('/login')) {
-        return { pass: false, details: `Expected redirect location to contain '/login', got "${location}"` };
+      let target;
+      try {
+        target = new URL(location, baseUrl);
+      } catch {
+        return { pass: false, details: `Redirect location is not a valid URL: "${location}"` };
       }
 
-      return { pass: true, details: `HTTP ${res.status} -> ${location}` };
+      if (target.origin !== new URL(baseUrl).origin) {
+        return { pass: false, details: `Protected route redirected off-site: "${location}"` };
+      }
+
+      if (!['/login', '/register'].includes(target.pathname)) {
+        return {
+          pass: false,
+          details: `Expected redirect to '/login' or '/register', got "${location}"`,
+        };
+      }
+
+      if (target.searchParams.get('next') !== path) {
+        return {
+          pass: false,
+          details: `Expected a safe next=${path} return path, got "${location}"`,
+        };
+      }
+
+      return { pass: true, details: `HTTP ${res.status} -> ${target.pathname} (return path preserved)` };
     });
   }
 

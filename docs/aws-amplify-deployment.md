@@ -171,7 +171,8 @@ without those values.
   testing; production webhook configuration is added only at the production
   release gate. PhonePe uses sandbox credentials during preview.
 - Rate limiting uses isolated Upstash credentials. The in-process fallback is
-  not a shared limit across multiple compute instances.
+  local-development only; staging and production fail closed with HTTP 503 when
+  shared Redis is missing or unavailable.
 - Build logs and server logs contain no secrets. Health, error, and database
   outage behavior have been reviewed.
 - Custom hostname, HTTPS, email deliverability, monitoring, rollback, and cost

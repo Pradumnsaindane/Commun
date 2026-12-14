@@ -31,13 +31,13 @@ Still in development: standalone topic communities, jobs, tasks, meetings, notes
 | Identity/data | Supabase Auth, Postgres, RLS, Realtime |
 | Validation | Zod at API boundaries |
 | Payments | Stripe Checkout, Billing Portal, Connect, signed webhooks |
-| Rate limiting | Upstash Redis with an in-process fallback when unconfigured |
+| Rate limiting | Shared Upstash Redis; process-local fallback is restricted to local development |
 | Tests | Vitest |
 | Deployment | AWS Amplify Hosting for Next.js; Supabase remains the backend |
 
 ## Design system
 
-The product uses a warm printed palette with beige paper, cocoa ink, taupe labels, thin rules, and code-editor surfaces. `app/globals.css` declares the shared semantic tokens, and `lib/design-tokens.ts` documents the palette. The public site adds a dotted rail frame and restrained motion; system-wide dark mode is not enabled.
+The application uses a light, warm printed palette with beige paper, cocoa ink, taupe labels, thin rules, and code-editor surfaces. `app/globals.css` declares the shared semantic tokens, and `lib/design-tokens.ts` documents the palette. The public site adds a dotted rail frame and restrained motion; system-wide dark mode is not enabled.
 
 The dark styles in root `style.css`, `main.js`, `index.html`, `dist/`, and `commun.dev/` belong to non-deployed prototypes and are preserved only as historical references.
 

@@ -74,7 +74,7 @@ The Commun.dev release pipeline uses **GitHub Actions** for automated validation
 7. **Production Build Compilation**: Runs `npm run build` (`next build`), compiling server route handlers, client components, and static routes with mock environment fallback values.
 8. **Dependency Security Audit**:
    - **Production Runtime Gate**: Runs `npm audit --omit=dev --audit-level=high`. Fails immediately if any high or critical vulnerability enters production runtime packages.
-   - **Development Tooling Report**: Emits full vulnerability report to `$GITHUB_STEP_SUMMARY` while documenting known dev-only advisories (Tailwind 3, Vitest, ESLint).
+   - **Development Tooling Report**: Emits the full vulnerability report to `$GITHUB_STEP_SUMMARY` for review during CI.
 
 ---
 
@@ -208,8 +208,8 @@ The smoke test runner requires an explicitly configured URL (via `--url=...` or 
 ## 11. Known Limitations & Manual Configuration Requirements
 
 1. **Development Tooling Advisories**:
-   - `npm audit` reports 14 vulnerabilities strictly confined to development dependencies (`tailwindcss` 3.4.17, `vitest` 1.6.1, `eslint-config-next`).
-   - `npm audit --omit=dev` verifies **0 vulnerabilities** in production runtime packages. Upgrading Tailwind to v4 or Vitest to v5 constitutes major breaking migrations and must be scheduled separately.
+   - As of 2026-11-28, `npm audit` reports **0 vulnerabilities** after the Tailwind CSS v4.3.5 migration.
+   - Re-run the audit during dependency updates and before releases; `npm audit --omit=dev` remains the production-runtime gate.
 2. **Vercel Output Framework**:
    - Ensure the Vercel project build settings reflect the Next.js preset (ensured via [`vercel.json`](file:///Users/pradumnbharatsaindane/Documents/Commun.com/vercel.json)).
 3. **GitHub Branch Protection Activation**:

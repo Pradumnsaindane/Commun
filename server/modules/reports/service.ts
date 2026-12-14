@@ -26,6 +26,7 @@ export async function submitReport(request: Request) {
   if (!canPublish(context)) return failure('Your account must be active to submit a report.', 403)
 
   const rate = await enforceRateLimit(requestKey(request, context.user.id), 'reports', 5, '10 m')
+  if (!rate.available) return failure('Reporting is temporarily unavailable. Please retry shortly.', 503)
   if (!rate.success) {
     return failure('Too many reports. Try again later.', 429, {
       headers: { 'content-type': 'application/json', 'retry-after': String(rate.retryAfter) },

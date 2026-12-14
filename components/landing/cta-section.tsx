@@ -10,7 +10,7 @@ export function CtaSection() {
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.12),transparent_70%)] pointer-events-none" />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-3xl border border-border/80 bg-gradient-to-b from-surface/90 to-card/90 p-8 sm:p-14 lg:p-20 text-center shadow-2xl overflow-hidden backdrop-blur-xl">
+        <div className="relative rounded-3xl border border-border/80 bg-linear-to-b from-surface/90 to-card/90 p-8 sm:p-14 lg:p-20 text-center shadow-2xl overflow-hidden backdrop-blur-xl">
           {/* Subtle decorative grid */}
           <div className="absolute inset-0 bg-grid-pattern opacity-30 pointer-events-none" />
 
@@ -19,8 +19,8 @@ export function CtaSection() {
             <div className="w-56 rounded-xl border border-border bg-surface p-3 text-left shadow-lg">
               <span className="font-mono text-[9px] text-accent">PROJECT SPRINT</span>
               <p className="text-xs font-semibold text-foreground mt-1">Multi-Region Storage Sync</p>
-              <div className="mt-2 h-1.5 w-full rounded bg-border">
-                <div className="h-1.5 w-3/4 rounded bg-accent" />
+              <div className="mt-2 h-1.5 w-full rounded-sm bg-border">
+                <div className="h-1.5 w-3/4 rounded-sm bg-accent" />
               </div>
             </div>
             <div className="w-56 rounded-xl border border-border bg-surface p-3 text-left shadow-lg">
