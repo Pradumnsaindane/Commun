@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { Redis } from '@upstash/redis'
 import { Ratelimit } from '@upstash/ratelimit'
 import { getUpstashConfiguration, resolveEnvName } from '@/lib/env'
@@ -12,6 +13,24 @@ export type RateLimitResult = {
 export type RateLimitKeyScope = 'subject' | 'client-ip'
 
 let redisClient: Redis | null | undefined
+import { hasUpstashConfiguration, resolveEnvName } from '@/lib/env'
+
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+
+/**
+ * Local development can use an in-process fallback. Staging and production
+ * fail closed when shared Redis is missing or unavailable so serverless
+ * instances cannot silently enforce different limits.
+ */
+const redis = (() => {
+  if (!hasUpstashConfiguration() || !redisUrl || !redisToken) return null
+  try {
+    return new Redis({ url: redisUrl, token: redisToken })
+  } catch {
+    return null
+  }
+})()
 const limiters = new Map<string, Ratelimit>()
 const memoryWindows = new Map<string, { count: number; reset: number }>()
 const lastUnavailableLog = new Map<string, number>()
@@ -42,6 +61,15 @@ function getRedis() {
     redisClient = null
   }
   return redisClient
+type RateWindow = `${number} s` | `${number} m`
+export type RateLimitResult = { success: boolean; retryAfter: number; available: boolean }
+
+function allowLocalFallback() {
+  try {
+    return resolveEnvName() === 'local'
+  } catch {
+    return false
+  }
 }
 
 function windowToMs(value: RateWindow) {
@@ -75,6 +103,7 @@ function inMemoryLimit(key: string, name: string, requests: number, window: Rate
   return {
     success: bucket.count <= requests,
     retryAfter: Math.max(1, Math.ceil((bucket.reset - now) / 1_000)),
+    available: true,
   }
 }
 
@@ -117,6 +146,20 @@ export async function enforceRateLimit(
   if (!existing) limiters.set(limiterKey, limiter)
 
   try {
+) {
+  if (!redis) {
+    return allowLocalFallback()
+      ? inMemoryLimit(key, name, requests, window)
+      : { success: false, retryAfter: 60, available: false }
+  }
+
+  try {
+    const existing = limiters.get(name)
+    const limiter =
+      existing ??
+      new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(requests, window), prefix: `commun:${name}` })
+    if (!existing) limiters.set(name, limiter)
+
     const result = await limiter.limit(key)
     return {
       success: result.success,
@@ -157,4 +200,22 @@ export function requestKey(
     request.headers.get('x-real-ip')
   const clientIp = address?.split(',')[0]?.trim()
   return `${subject}:${clientIp || 'unknown'}`
+      available: true,
+    }
+  } catch {
+    return allowLocalFallback()
+      ? inMemoryLimit(key, name, requests, window)
+      : { success: false, retryAfter: 60, available: false }
+  }
+}
+
+export function requestKey(request: Request, subject: string) {
+  const forwarded = request.headers
+    .get('x-forwarded-for')
+    ?.split(',')
+    .map((value) => value.trim())
+    .filter((value) => isIP(value))
+    .at(-1)
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  return `${subject}:${forwarded || (realIp && isIP(realIp) ? realIp : 'unknown')}`
 }

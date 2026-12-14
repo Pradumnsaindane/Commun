@@ -36,6 +36,10 @@ export async function createSocialPost(request: Request) {
   const rate = await enforceRateLimit(requestKey(request, user.id), 'social-posts', 12, '10 m')
   const rateError = rateLimitFailure(rate, 'You are publishing too quickly. Try again shortly.')
   if (rateError) return rateError
+  if (!rate.available) return failure('Publishing is temporarily unavailable. Please retry shortly.', 503)
+  if (!rate.success) {
+    return failure('You are publishing too quickly. Try again shortly.', 429)
+  }
 
   const parsed = socialPostSchema.safeParse(await readJson(request))
   if (!parsed.success) {

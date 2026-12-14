@@ -14,21 +14,19 @@ export default async function FeedPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/feed')
 
   const params = searchParams ? await searchParams : {}
   const activeTab = parseFeedTab(params?.tab)
-  const page = await fetchFeedPage(supabase, { tab: activeTab, viewerId: user.id })
+  const page = await fetchFeedPage(supabase, { tab: activeTab, viewerId: user?.id ?? null })
 
-  // Real data for the discovery rail. No counts, rankings, or suggestions are
-  // fabricated when the tables are empty.
+  // Real data for the discovery rail.
   const [{ data: suggestedDevelopers }, { data: topics }] = await Promise.all([
     supabase
       .from('profiles')
       .select('id,display_name,username,bio,interests')
       .eq('status', 'ACTIVE')
       .not('username', 'is', null)
-      .neq('id', user.id)
+      .neq('id', user?.id ?? '00000000-0000-0000-0000-000000000000')
       .order('display_name')
       .limit(3),
     supabase.from('topics').select('id,name').order('name').limit(8),
@@ -36,25 +34,42 @@ export default async function FeedPage({
 
   return (
     <PageContainer
-      eyebrow="Your network"
+      eyebrow="Open Community"
       title="Feed"
-      description="Real posts from developers you follow, plus everything published across Commun."
+      description="Real posts and technical writing across Commun. Open for everyone to explore and publish."
     >
-      <Link
-        href="/compose"
-        className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40"
-      >
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
-          {(user.email ?? 'U').slice(0, 1).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-foreground">Share a post, snippet, or link</span>
-          <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-            Text · code · links · long-form articles
+      {user ? (
+        <Link
+          href="/compose"
+          className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+            {(user.email ?? 'U').slice(0, 1).toUpperCase()}
           </span>
-        </span>
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-accent">Compose →</span>
-      </Link>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium text-foreground">Share a post, snippet, or link</span>
+            <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-widest text-muted">
+              Text · code · links · long-form articles
+            </span>
+          </span>
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-accent">Compose →</span>
+        </Link>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Welcome to Commun</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Read and explore community discussions, articles, and profiles freely. Create your profile to publish posts and connect.
+            </p>
+          </div>
+          <Link
+            href="/create-profile"
+            className="shrink-0 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
+          >
+            Create Your Profile →
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_280px]">
         <SocialFeed
@@ -121,7 +136,7 @@ export default async function FeedPage({
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {['Communities', 'Jobs'].map((item) => (
-                <span key={item} className="rounded border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-subtle">
+                <span key={item} className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-subtle">
                   {item} · Soon
                 </span>
               ))}

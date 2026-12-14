@@ -39,6 +39,8 @@ export async function cancelPhonePeMembership(
   const limit = await enforceRateLimit(`billing-cancel:${context.user.id}`, 'billing-cancel', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
   if (rateError) return rateError
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
+  if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const subscriptions = await listProviderSubscriptionsForSubscriber(admin, context.user.id)
   const candidates = (subscriptions.data ?? []).filter(
@@ -91,6 +93,8 @@ export async function requestPhonePeRefund(
   const limit = await enforceRateLimit(`billing-refund:${context.user.id}`, 'billing-refund', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
   if (rateError) return rateError
+  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
+  if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const payment = await findProviderPaymentById(admin, parsed.data.paymentId)
   if (!payment.data) return failure('Payment not found.', 404)

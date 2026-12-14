@@ -41,7 +41,7 @@
 - [x] **Phase 1 — Brand, Design System and Public Website** (Completed & Approved)
   - Product redefinition & positioning established in `lib/design-tokens.ts`.
   - Reusable UI primitives in `components/ui/` (`Button`, `Badge`, `Card`, `Input`, `Textarea`, `Tabs`, `Accordion`, `ThemeToggle`, `Modal`).
-  - Dark and Light mode theme tokens configured in `app/globals.css` and `tailwind.config.ts`.
+  - The live app is light-only; Tailwind CSS v4 theme tokens are configured in `app/globals.css`.
   - Responsive dark-shadow navbar (`components/landing/navbar.tsx`).
   - Aceternity-inspired Hero with glowing lights and interactive workspace preview (`components/landing/hero.tsx`).
   - Balanced 7-module Bento grid (`components/landing/capabilities-bento.tsx`).

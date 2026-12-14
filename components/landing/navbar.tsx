@@ -70,16 +70,16 @@ export function Navbar() {
         {/* Actions */}
         <div className="hidden xl:flex items-center gap-3">
           <Link
-            href="/login"
+            href="/feed"
             className="rounded-lg px-3.5 py-2 text-xs font-semibold text-muted hover:text-foreground transition-colors"
           >
-            Sign in
+            Explore Feed
           </Link>
           <Link
-            href="/register"
-            className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-background transition-all hover:brightness-110 shadow-sm shadow-accent/20 active:scale-95"
+            href="/create-profile"
+            className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-background transition-all hover:brightness-110 shadow-xs shadow-accent/20 active:scale-95"
           >
-            Get started
+            Create Your Profile
           </Link>
         </div>
 
@@ -153,16 +153,16 @@ export function Navbar() {
             <div className="my-2 border-t border-border" />
             <div className="flex flex-col gap-2">
               <Link
-                href="/login"
+                href="/feed"
                 className="rounded-lg border border-border bg-surface px-4 py-2.5 text-center text-xs font-semibold text-foreground"
               >
-                Sign in
+                Explore Feed
               </Link>
               <Link
-                href="/register"
+                href="/create-profile"
                 className="rounded-lg bg-accent px-4 py-2.5 text-center text-xs font-bold text-background"
               >
-                Get started free
+                Create Your Profile
               </Link>
             </div>
           </nav>

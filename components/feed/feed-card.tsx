@@ -73,11 +73,11 @@ export function FeedCard({ item }: { item: FeedItem }) {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <Link href={authorHref} className="font-medium text-foreground hover:text-accent">{item.author?.displayName ?? 'Commun member'}</Link>
             {item.author?.username && <span className="font-mono text-[11px] text-muted">@{item.author.username}</span>}
-            {item.isOwn && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">You</span>}
+            {item.isOwn && <span className="rounded-sm bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">You</span>}
             <span aria-hidden="true" className="text-muted">·</span>
             <time dateTime={item.publishedAt ?? undefined} className="text-muted">{formatDate(item.publishedAt)}</time>
           </div>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle">{typeLabel}</p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-subtle">{typeLabel}</p>
         </div>
       </header>
 

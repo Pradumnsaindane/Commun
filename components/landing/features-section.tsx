@@ -9,11 +9,11 @@ const featureBlocks = [
       'Break high-level roadmaps into actionable sprints, subtasks, milestones, and deliverables with status tracking and owner assignments.',
     skeleton: (
       <div className="space-y-2.5">
-        <div className="h-4 w-3/4 bg-border/80 rounded animate-pulse" />
+        <div className="h-4 w-3/4 bg-border/80 rounded-sm animate-pulse" />
         <div className="flex gap-2">
-          <div className="h-6 w-20 bg-accent/20 rounded" />
-          <div className="h-6 w-24 bg-border rounded" />
-          <div className="h-6 w-16 bg-emerald-500/20 rounded" />
+          <div className="h-6 w-20 bg-accent/20 rounded-sm" />
+          <div className="h-6 w-24 bg-border rounded-sm" />
+          <div className="h-6 w-16 bg-emerald-500/20 rounded-sm" />
         </div>
         <div className="h-10 w-full bg-surface rounded-lg border border-border p-2 flex items-center justify-between">
           <span className="text-xs text-foreground">Launch production cluster v2</span>
@@ -29,14 +29,14 @@ const featureBlocks = [
       'Never lose another decision in a chat scroll. Turn meeting outcomes directly into tracked action items with clear ownership.',
     skeleton: (
       <div className="space-y-2.5">
-        <div className="h-4 w-1/2 bg-border/80 rounded animate-pulse" />
+        <div className="h-4 w-1/2 bg-border/80 rounded-sm animate-pulse" />
         <div className="rounded-lg border border-border bg-surface p-3 space-y-1.5">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-accent" />
             <span className="text-xs font-semibold text-foreground">Weekly Executive Sync</span>
           </div>
-          <div className="h-3 w-5/6 bg-border/60 rounded" />
-          <div className="h-3 w-2/3 bg-border/60 rounded" />
+          <div className="h-3 w-5/6 bg-border/60 rounded-sm" />
+          <div className="h-3 w-2/3 bg-border/60 rounded-sm" />
         </div>
       </div>
     ),
@@ -53,9 +53,9 @@ const featureBlocks = [
           <span className="font-mono text-[10px] text-muted">v1.8</span>
         </div>
         <div className="space-y-1.5">
-          <div className="h-3 w-full bg-border/60 rounded" />
-          <div className="h-3 w-4/5 bg-border/60 rounded" />
-          <div className="h-3 w-3/5 bg-border/60 rounded" />
+          <div className="h-3 w-full bg-border/60 rounded-sm" />
+          <div className="h-3 w-4/5 bg-border/60 rounded-sm" />
+          <div className="h-3 w-3/5 bg-border/60 rounded-sm" />
         </div>
       </div>
     ),

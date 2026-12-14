@@ -132,7 +132,7 @@ export function EarningsDashboard({ billingReady, feePercent, account, activeMem
                 {earnings.map((row) => (
                   <tr key={row.id} className="border-b border-border/60 last:border-0">
                     <td className="px-6 py-3 whitespace-nowrap text-muted">{new Date(row.createdAt).toLocaleDateString()}</td>
-                    <td className="max-w-[10rem] truncate px-6 py-3 font-mono text-xs text-muted">{row.label}</td>
+                    <td className="max-w-40 truncate px-6 py-3 font-mono text-xs text-muted">{row.label}</td>
                     <td className="px-6 py-3 whitespace-nowrap">{formatMoney(row.gross, row.currency)}</td>
                     <td className="px-6 py-3 whitespace-nowrap text-muted">−{formatMoney(row.fee, row.currency)}</td>
                     <td className="px-6 py-3 whitespace-nowrap font-semibold text-accent">{formatMoney(row.net, row.currency)}</td>

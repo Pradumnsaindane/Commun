@@ -361,10 +361,10 @@ export function CinematicHero({
           {ctaDescription}
         </p>
         <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
-          <Link href="/register" className="btn-modern-accent rounded-[1.25rem] px-8 py-4 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 focus:ring-offset-background">
+          <Link href="/register" className="btn-modern-accent rounded-[1.25rem] px-8 py-4 text-base font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 focus:ring-offset-background">
             Create your developer profile
           </Link>
-          <Link href="/feed" className="btn-modern-light rounded-[1.25rem] px-8 py-4 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 focus:ring-offset-background">
+          <Link href="/feed" className="btn-modern-light rounded-[1.25rem] px-8 py-4 text-base font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 focus:ring-offset-background">
             Explore the feed
           </Link>
         </div>
@@ -400,10 +400,10 @@ export function CinematicHero({
                   className="relative w-[280px] h-[580px] rounded-[3rem] iphone-bezel flex flex-col will-change-transform transform-style-3d"
                 >
                   {/* Physical Hardware Buttons */}
-                  <div className="absolute top-[120px] -left-[3px] w-[3px] h-[25px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
-                  <div className="absolute top-[160px] -left-[3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
-                  <div className="absolute top-[220px] -left-[3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
-                  <div className="absolute top-[170px] -right-[3px] w-[3px] h-[70px] hardware-btn rounded-r-md z-0 scale-x-[-1]" aria-hidden="true" />
+                  <div className="absolute top-[120px] left-[-3px] w-[3px] h-[25px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
+                  <div className="absolute top-[160px] left-[-3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
+                  <div className="absolute top-[220px] left-[-3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0" aria-hidden="true" />
+                  <div className="absolute top-[170px] right-[-3px] w-[3px] h-[70px] hardware-btn rounded-r-md z-0 scale-x-[-1]" aria-hidden="true" />
 
                   {/* Inner Screen Container */}
                   <div className="absolute inset-[7px] bg-surface rounded-[2.5rem] overflow-hidden shadow-inner text-foreground z-10">
@@ -431,13 +431,13 @@ export function CinematicHero({
                         </svg>
                         <div className="text-center z-10 flex flex-col items-center">
                           <span className="counter-val text-4xl font-extrabold tracking-tighter text-foreground">0</span>
-                          <span className="text-[8px] text-slate-500 uppercase tracking-[0.1em] font-bold mt-0.5">{metricLabel}</span>
+                          <span className="text-[8px] text-slate-500 uppercase tracking-widest font-bold mt-0.5">{metricLabel}</span>
                         </div>
                       </div>
 
                       <div className="space-y-3">
                         <div className="phone-widget widget-depth rounded-2xl p-3 flex items-center">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-blue/15 to-brand-blue/5 flex items-center justify-center mr-3 border border-brand-blue/20 shadow-inner">
+                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-brand-blue/15 to-brand-blue/5 flex items-center justify-center mr-3 border border-brand-blue/20 shadow-inner">
                             <svg className="w-4 h-4 text-brand-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
@@ -448,7 +448,7 @@ export function CinematicHero({
                           </div>
                         </div>
                         <div className="phone-widget widget-depth rounded-2xl p-3 flex items-center">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/5 flex items-center justify-center mr-3 border border-emerald-400/20 shadow-inner">
+                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-emerald-500/20 to-emerald-600/5 flex items-center justify-center mr-3 border border-emerald-400/20 shadow-inner">
                             <svg className="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                             </svg>
@@ -467,7 +467,7 @@ export function CinematicHero({
 
                 {/* Floating Glass Badges */}
                 <div className="floating-badge absolute flex top-6 lg:top-12 left-[-15px] lg:left-[-80px] floating-ui-badge rounded-xl lg:rounded-2xl p-3 lg:p-4 items-center gap-3 lg:gap-4 z-30">
-                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-b from-blue-500/10 to-blue-100/40 flex items-center justify-center border border-blue-500/20 shadow-inner">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-linear-to-b from-blue-500/10 to-blue-100/40 flex items-center justify-center border border-blue-500/20 shadow-inner">
                     <span className="text-base lg:text-xl drop-shadow-lg" aria-hidden="true">🔥</span>
                   </div>
                   <div>
@@ -477,7 +477,7 @@ export function CinematicHero({
                 </div>
 
                 <div className="floating-badge absolute flex bottom-12 lg:bottom-20 right-[-15px] lg:right-[-80px] floating-ui-badge rounded-xl lg:rounded-2xl p-3 lg:p-4 items-center gap-3 lg:gap-4 z-30">
-                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-b from-indigo-500/10 to-indigo-100/40 flex items-center justify-center border border-indigo-500/20 shadow-inner">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-linear-to-b from-indigo-500/10 to-indigo-100/40 flex items-center justify-center border border-indigo-500/20 shadow-inner">
                     <span className="text-base lg:text-lg drop-shadow-lg" aria-hidden="true">🤝</span>
                   </div>
                   <div>

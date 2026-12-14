@@ -19,7 +19,7 @@ Configure the Supabase Site URL and redirect allowlist for each environment. Inc
 
 ## Upstash rate limiting
 
-The app accepts `KV_REST_API_URL`/`KV_REST_API_TOKEN` injected by the Vercel integration and canonical `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` names. Report submissions use a sliding window of 5 requests per authenticated user/IP per minute. Keep staging and production namespaces separate. A rejected request returns HTTP 429 with `Retry-After` where the route enforces it.
+The app accepts `KV_REST_API_URL`/`KV_REST_API_TOKEN` injected by the Vercel integration and canonical `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` names. Report submissions use a sliding window of 5 requests per authenticated user/IP per 10 minutes. Keep staging and production namespaces separate. A rate-limit rejection returns HTTP 429; missing or unavailable shared KV returns HTTP 503 outside local development.
 
 ## Deployment and secret handling
 

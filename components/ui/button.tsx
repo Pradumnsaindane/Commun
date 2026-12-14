@@ -30,9 +30,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary:
-        'bg-accent text-accent-foreground hover:brightness-105 active:scale-[0.98] shadow-sm shadow-accent/20 font-semibold',
+        'bg-accent text-accent-foreground hover:brightness-105 active:scale-[0.98] shadow-xs shadow-accent/20 font-semibold',
       secondary:
-        'bg-surface hover:bg-surface-hover text-foreground border border-border shadow-sm active:scale-[0.98]',
+        'bg-surface hover:bg-surface-hover text-foreground border border-border shadow-xs active:scale-[0.98]',
       outline:
         'bg-transparent hover:bg-surface text-foreground border border-border hover:border-border-strong active:scale-[0.98]',
       ghost:
@@ -65,4 +65,3 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 
 Button.displayName = 'Button'
-

@@ -75,7 +75,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   configMock.mockReturnValue(config)
   tokenMock.mockResolvedValue('token')
-  rateLimitMock.mockResolvedValue({ success: true, retryAfter: 0 })
+  rateLimitMock.mockResolvedValue({ success: true, retryAfter: 0, available: true })
   findPlanMock.mockResolvedValue({ data: plan, error: null })
   findProfileMock.mockResolvedValue({ data: { status: 'ACTIVE', payout_reference: null }, error: null })
   findStripeMembershipMock.mockResolvedValue({ data: null, error: null })

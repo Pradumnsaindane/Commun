@@ -225,7 +225,7 @@ function assertSafeTarget() {
     return 'Refusing to run: the verification project is the application Supabase project.'
   }
   const applicationKv =
-    process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
   if (configured(applicationKv) && normalizeUrl(applicationKv) === normalizeUrl(kvUrl)) {
     return 'Refusing to run: the verification KV is the application KV namespace.'
   }

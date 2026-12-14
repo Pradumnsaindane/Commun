@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function CinematicHeroDemoPage() {
   return (
-    <div className="overflow-x-hidden w-[100%] min-h-screen">
+    <div className="overflow-x-hidden w-full min-h-screen">
       <CinematicHero />
     </div>
   );

@@ -17,6 +17,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import dns from 'node:dns/promises'
 import tls from 'node:tls'
 import { createClient } from '@supabase/supabase-js'
+import Stripe from 'stripe'
 
 // Load `.env.local` without overriding variables already exported by the
 // caller, so CI can provide an isolated project explicitly.
@@ -100,6 +101,12 @@ function shape(value) {
   }
 }
 
+function stripeMode(value) {
+  if (/^(sk|rk)_test_/.test(value ?? '')) return 'test'
+  if (/^(sk|rk)_live_/.test(value ?? '')) return 'live'
+  return value ? 'unknown' : 'unconfigured'
+}
+
 async function tlsProbe(host) {
   return new Promise((resolve) => {
     const socket = tls.connect({ host, port: 443, servername: host, timeout: 12_000 }, () => {
@@ -142,8 +149,8 @@ const anon =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const service = process.env.PHASE_D_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY
-const kvUrl = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
-const kvToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN
+const kvUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+const kvToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
 
 const report = {
   supabase: {
@@ -158,11 +165,7 @@ const report = {
   },
   stripe: {
     secretKey: shape(process.env.STRIPE_SECRET_KEY),
-    mode: configured(process.env.STRIPE_SECRET_KEY)
-      ? process.env.STRIPE_SECRET_KEY.startsWith('sk_live_')
-        ? 'live'
-        : 'test'
-      : 'unconfigured',
+    mode: stripeMode(process.env.STRIPE_SECRET_KEY),
     webhookSecret: shape(process.env.STRIPE_WEBHOOK_SECRET),
     membershipPrice: shape(process.env.STRIPE_PRICE_MEMBERSHIP_MONTHLY),
   },
@@ -201,15 +204,79 @@ if (!configured(url) || !configured(anon)) {
     }
   }
 
+  if (configured(kvUrl) && configured(kvToken)) {
+    try {
+      const response = await fetch(`${kvUrl.replace(/\/+$/, '')}/ping`, {
+        headers: { authorization: `Bearer ${kvToken}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(10_000),
+      })
+      const body = await response.json().catch(() => null)
+      report.upstash.ping = {
+        ok: response.ok && body?.result === 'PONG',
+        status: response.status,
+        response: body?.result === 'PONG' ? 'PONG' : 'unexpected response',
+      }
+    } catch (error) {
+      report.upstash.ping = {
+        ok: false,
+        code: error.cause?.code ?? error.name ?? 'UPSTASH_ERROR',
+      }
+    }
+  } else {
+    report.upstash.ping = { ok: false, code: 'NOT_CONFIGURED' }
+  }
+
+  const stripeKey = process.env.STRIPE_SECRET_KEY
+  const stripePriceId = process.env.STRIPE_PRICE_MEMBERSHIP_MONTHLY
+  const currentEnvironment = (process.env.NEXT_PUBLIC_APP_ENV ?? 'local').trim().toLowerCase()
+  const expectedStripeMode = currentEnvironment === 'production'
+    ? 'live'
+    : ['local', 'staging'].includes(currentEnvironment)
+      ? 'test'
+      : 'unknown'
+  const currentStripeMode = stripeMode(stripeKey)
+  if (
+    configured(stripeKey) &&
+    (currentStripeMode === 'test' || currentStripeMode === 'live') &&
+    currentStripeMode === expectedStripeMode &&
+    configured(stripePriceId) &&
+    stripePriceId.startsWith('price_')
+  ) {
+    try {
+      const stripe = new Stripe(stripeKey, { maxNetworkRetries: 0, timeout: 10_000 })
+      const price = await stripe.prices.retrieve(stripePriceId)
+      report.stripe.priceLookup = {
+        ok: price.active && price.recurring?.interval === 'month',
+        active: price.active,
+        currency: price.currency.toUpperCase(),
+        interval: price.recurring?.interval ?? null,
+      }
+    } catch (error) {
+      report.stripe.priceLookup = {
+        ok: false,
+        code: error.statusCode ? `STRIPE_HTTP_${error.statusCode}` : 'STRIPE_API_ERROR',
+      }
+    }
+  } else {
+    report.stripe.priceLookup = {
+      ok: false,
+      code: currentStripeMode !== 'unconfigured' && currentStripeMode !== expectedStripeMode
+        ? 'KEY_MODE_MISMATCH'
+        : 'NOT_CONFIGURED_OR_INVALID',
+    }
+  }
+
   const reachable =
     report.dns.ok &&
     report.tls.ok &&
     report.http.every((probe) => probe.ok !== false) &&
-    (!report.serviceRole || report.serviceRole.ok)
+    (!report.serviceRole || report.serviceRole.ok) &&
+    report.upstash.ping.ok &&
+    report.stripe.priceLookup.ok
 
   report.verdict = reachable ? 'reachable' : 'unreachable'
   if (!reachable) {
-    report.reason = 'One or more network, TLS, REST, or service-role probes failed.'
+    report.reason = 'One or more Supabase, Upstash, Stripe, TLS, or service-role checks failed or were not configured.'
     process.exitCode = 2
   }
 

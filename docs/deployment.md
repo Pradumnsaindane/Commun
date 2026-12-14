@@ -29,6 +29,7 @@ Configuration rules:
 - Billing actions return HTTP 503 and hide purchase controls when Stripe variables are missing or still contain `.env.example` placeholders.
 - Placeholder detection lives in `lib/env.ts`. Production and staging require HTTPS Supabase, a server-only service key, a secure site origin, and Upstash Redis. Rate-limit checks fail closed with HTTP 503 if the shared store is missing or unavailable; the in-process limiter is local-only.
 - `GET /api/health` is a readiness check. It verifies environment configuration and makes a bounded, read-only database probe. It returns only check statuses, never host names, credentials, or user data.
+- Placeholder detection lives in `lib/env.ts`. The in-process rate-limit fallback is local-development only; staging and production return HTTP 503 for rate-limited actions if shared KV is missing or unavailable.
 - Protected pages fail closed (redirect to `/login`) when Supabase is unconfigured or an auth check fails.
 
 ## 2. Preflight checks

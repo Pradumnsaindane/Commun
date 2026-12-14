@@ -381,4 +381,7 @@ export function getUpstashConfiguration(env: EnvLike = process.env): { url: stri
 
 export function hasUpstashConfiguration(env: EnvLike = process.env): boolean {
   return getUpstashConfiguration(env) !== null
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN
+  return isConfiguredValue(url) && /^https:\/\//i.test(url) && isConfiguredValue(token)
 }

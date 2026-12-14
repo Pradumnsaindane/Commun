@@ -29,6 +29,12 @@ export async function submitReport(request: Request) {
   const rate = await enforceRateLimit(requestKey(request, context.user.id), 'reports', 5, '10 m')
   const rateError = rateLimitFailure(rate, 'Too many reports. Try again later.')
   if (rateError) return rateError
+  if (!rate.available) return failure('Reporting is temporarily unavailable. Please retry shortly.', 503)
+  if (!rate.success) {
+    return failure('Too many reports. Try again later.', 429, {
+      headers: { 'content-type': 'application/json', 'retry-after': String(rate.retryAfter) },
+    })
+  }
 
   const parsed = reportSchema.safeParse(await readJson(request))
   if (!parsed.success) return failure('Please provide a valid report.', 422)

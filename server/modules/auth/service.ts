@@ -25,6 +25,9 @@ export async function checkUsernameAvailability(request: Request) {
   const rate = await enforceRateLimit(requestKey(request, 'availability', 'client-ip'), 'availability', 30, '1 m')
   const rateError = rateLimitFailure(rate, 'Too many checks. Try again shortly.')
   if (rateError) return rateError
+  const rate = await enforceRateLimit(requestKey(request, 'availability'), 'availability', 30, '1 m')
+  if (!rate.available) return failure('Account checks are temporarily unavailable. Please retry shortly.', 503)
+  if (!rate.success) return failure('Too many checks. Try again shortly.', 429)
 
   const raw = new URL(request.url).searchParams.get('username') ?? ''
   const parsed = usernameSchema.safeParse(sanitizeSearchTerm(raw, 24))

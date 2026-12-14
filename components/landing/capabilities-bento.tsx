@@ -17,8 +17,8 @@ const capabilities = [
           <span className="font-mono text-[10px] text-accent">Active</span>
         </div>
         <div className="flex gap-2 text-[11px] text-muted">
-          <span className="rounded bg-border/60 px-2 py-0.5">8 Departments</span>
-          <span className="rounded bg-border/60 px-2 py-0.5">Enterprise Role-Based Access</span>
+          <span className="rounded-sm bg-border/60 px-2 py-0.5">8 Departments</span>
+          <span className="rounded-sm bg-border/60 px-2 py-0.5">Enterprise Role-Based Access</span>
         </div>
       </div>
     ),

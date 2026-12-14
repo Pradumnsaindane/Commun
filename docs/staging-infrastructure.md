@@ -168,6 +168,7 @@ Never use live keys. `npm run verify:infra` refuses `sk_live_` and checks that t
    - sliding-window rate limiting allows two requests and blocks the third;
    - invalid token returns 401/403 instead of a 200 or app-level 500.
 5. Staging and production require Upstash REST credentials. The local process limiter is used only in local development; hosted rate-limit checks return `503` if shared storage is missing or unavailable.
+5. Staging fails closed with HTTP 503 when shared KV is missing or unavailable. The in-process fallback is limited to local development.
 
 ## 5. Environment variables
 

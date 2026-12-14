@@ -13,7 +13,7 @@ type PreviewFrameProps = {
  */
 export function PreviewFrame({ label, caption, children, className = '' }: PreviewFrameProps) {
   return (
-    <figure className={className}>
+    <figure className={`min-w-0 w-full max-w-full ${className}`}>
       <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-[0_24px_60px_-46px_rgba(23,32,51,0.45)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5 sm:px-4">
           <span className="flex items-center gap-1.5" aria-hidden="true">
@@ -24,11 +24,11 @@ export function PreviewFrame({ label, caption, children, className = '' }: Previ
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted sm:text-[10px]">
             {label}
           </span>
-          <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent">
+          <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-dark-blue">
             Illustrative
           </span>
         </div>
-        <div aria-hidden="true">{children}</div>
+        <div aria-hidden="true" className="min-w-0">{children}</div>
       </div>
       <figcaption className="mt-2.5 font-mono text-[10px] leading-relaxed text-muted">
         {caption}
@@ -53,7 +53,7 @@ export function HeroPreview() {
     >
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/15 font-mono text-[11px] font-semibold text-accent">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/15 font-mono text-[11px] font-semibold text-dark-blue">
             EX
           </span>
           <div className="min-w-0">
@@ -62,7 +62,7 @@ export function HeroPreview() {
               @example · TypeScript · Go
             </p>
           </div>
-          <span className="ml-auto shrink-0 rounded-full border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+          <span className="ml-auto shrink-0 rounded-full border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-muted">
             Profile
           </span>
         </div>
@@ -72,7 +72,7 @@ export function HeroPreview() {
           that stay readable.
         </p>
 
-        <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[10px] leading-5 text-muted">
+        <pre className="mt-3 max-w-full overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[10px] leading-5 text-muted">
           <code>{heroCode}</code>
         </pre>
 
@@ -117,9 +117,9 @@ export function FeedPreview() {
             {['For you', 'Following', 'Latest'].map((tab, index) => (
               <span
                 key={tab}
-                className={`rounded-md border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] ${
+                className={`rounded-md border px-2.5 py-1 font-mono text-[9px] uppercase tracking-widest ${
                   index === 0
-                    ? 'border-accent/25 bg-accent/10 text-accent'
+                    ? 'border-accent/25 bg-accent/10 text-dark-blue'
                     : 'border-border text-muted'
                 }`}
               >
@@ -132,7 +132,7 @@ export function FeedPreview() {
             <div className="flex items-center gap-2">
               <span className="size-6 rounded-full bg-border" />
               <span className="h-1.5 w-20 rounded-full bg-border" />
-              <span className="ml-auto font-mono text-[8px] uppercase tracking-[0.1em] text-subtle">
+              <span className="ml-auto font-mono text-[8px] uppercase tracking-widest text-muted">
                 Post
               </span>
             </div>
@@ -141,10 +141,10 @@ export function FeedPreview() {
               one command.
             </p>
             <div className="mt-2.5 flex gap-1.5">
-              <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted">
+              <span className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted">
                 TypeScript
               </span>
-              <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted">
+              <span className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted">
                 Tooling
               </span>
             </div>
@@ -154,7 +154,7 @@ export function FeedPreview() {
             <div className="flex items-center gap-2">
               <span className="size-6 rounded-full bg-border" />
               <span className="h-1.5 w-16 rounded-full bg-border" />
-              <span className="ml-auto font-mono text-[8px] uppercase tracking-[0.1em] text-subtle">
+              <span className="ml-auto font-mono text-[8px] uppercase tracking-widest text-muted">
                 Article
               </span>
             </div>
@@ -182,7 +182,7 @@ export function FeedPreview() {
             {['React', 'Go', 'AI/ML'].map((topic) => (
               <span
                 key={topic}
-                className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted"
+                className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted"
               >
                 {topic}
               </span>
@@ -191,7 +191,7 @@ export function FeedPreview() {
           <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
             Communities
           </p>
-          <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-subtle">
+          <p className="mt-1.5 font-mono text-[8px] uppercase tracking-widest text-muted">
             Soon
           </p>
         </div>
@@ -240,7 +240,7 @@ export function ArticlePreview() {
             {['TypeScript', 'Architecture'].map((tag) => (
               <span
                 key={tag}
-                className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-muted"
+                className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-muted"
               >
                 {tag}
               </span>
@@ -256,7 +256,7 @@ export function ArticlePreview() {
             Most client bugs are not network failures. They are unclear contracts
             around timeouts, retries, and partial responses.
           </p>
-          <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[9px] leading-5 text-muted">
+          <pre className="mt-3 max-w-full overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[9px] leading-5 text-muted">
             <code>{articleCode}</code>
           </pre>
         </div>
@@ -278,7 +278,7 @@ export function CommunityPreview() {
               key={topic}
               className={`rounded-full border px-2 py-0.5 font-mono text-[8px] ${
                 index === 0
-                  ? 'border-accent/25 bg-accent/10 text-accent'
+                  ? 'border-accent/25 bg-accent/10 text-dark-blue'
                   : 'border-border text-muted'
               }`}
             >
@@ -297,14 +297,14 @@ export function CommunityPreview() {
                 <p className="truncate text-[11px] font-medium text-foreground">{name}</p>
                 <p className="mt-1 h-1 w-2/3 rounded-full bg-border" />
               </div>
-              <span className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-subtle">
+              <span className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-muted">
                 Soon
               </span>
             </div>
           ))}
         </div>
 
-        <p className="mt-3 font-mono text-[9px] text-subtle">
+        <p className="mt-3 font-mono text-[9px] text-muted">
           Community spaces are not available yet.
         </p>
       </div>
@@ -333,7 +333,7 @@ export function ProjectPreview() {
         <div className="mt-3 grid grid-cols-2 gap-2">
           {['Repository', 'Live demo', 'Stack', 'License'].map((label) => (
             <div key={label} className="rounded-md border border-border p-2">
-              <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+              <p className="font-mono text-[8px] uppercase tracking-widest text-muted">
                 {label}
               </p>
               <p className="mt-1.5 h-1.5 w-4/5 rounded-full bg-border" />
@@ -345,7 +345,7 @@ export function ProjectPreview() {
           {['TypeScript', 'Node.js', 'Postgres'].map((tech) => (
             <span
               key={tech}
-              className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted"
+              className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted"
             >
               {tech}
             </span>
@@ -364,12 +364,12 @@ export function ConversationPreview() {
     >
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-2 border-b border-border pb-3">
-          <span className="grid size-7 place-items-center rounded-full bg-accent/15 font-mono text-[9px] text-accent">
+          <span className="grid size-7 place-items-center rounded-full bg-accent/15 font-mono text-[9px] text-dark-blue">
             EX
           </span>
           <div>
             <p className="text-[11px] font-medium text-foreground">Example conversation</p>
-            <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-subtle">
+            <p className="font-mono text-[8px] uppercase tracking-widest text-muted">
               Messaging in development
             </p>
           </div>
@@ -391,7 +391,7 @@ export function ConversationPreview() {
 
         <div className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-border p-2.5">
           <span className="h-1.5 flex-1 rounded-full bg-border" />
-          <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-subtle">Soon</span>
+          <span className="font-mono text-[8px] uppercase tracking-widest text-muted">Soon</span>
         </div>
       </div>
     </PreviewFrame>
@@ -411,7 +411,7 @@ export function JobsPreview() {
               key={filter}
               className={`rounded-md border px-2 py-0.5 font-mono text-[8px] ${
                 index === 0
-                  ? 'border-accent/25 bg-accent/10 text-accent'
+                  ? 'border-accent/25 bg-accent/10 text-dark-blue'
                   : 'border-border text-muted'
               }`}
             >
@@ -425,7 +425,7 @@ export function JobsPreview() {
             <div key={row} className="rounded-lg border border-border p-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="h-2 w-2/5 rounded-full bg-foreground/15" />
-                <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[8px] text-subtle">
+                <span className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[8px] text-muted">
                   Soon
                 </span>
               </div>
@@ -438,7 +438,7 @@ export function JobsPreview() {
           ))}
         </div>
 
-        <p className="mt-3 font-mono text-[9px] text-subtle">
+        <p className="mt-3 font-mono text-[9px] text-muted">
           The job board is not open yet.
         </p>
       </div>

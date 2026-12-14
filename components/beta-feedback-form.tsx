@@ -53,7 +53,7 @@ export function BetaFeedbackForm() {
           id="feedback-category"
           value={category}
           onChange={(event) => setCategory(event.target.value as FeedbackCategory)}
-          className="min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+          className="min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-hidden transition focus:border-accent focus:ring-2 focus:ring-accent/20"
         >
           <option value="GENERAL">General feedback</option>
           <option value="BUG">Bug report</option>
@@ -76,7 +76,7 @@ export function BetaFeedbackForm() {
             onChange={(event) => setMessage(event.target.value)}
             rows={4}
             placeholder="Tell us what happened or what would make Commun better (minimum 10 characters)..."
-            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-hidden placeholder:text-muted transition focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
           <div className="mt-1 flex justify-between text-[11px] text-muted">
             <span>Minimum 10 characters</span>

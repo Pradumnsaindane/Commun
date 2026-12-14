@@ -47,3 +47,45 @@ export async function updateProfileWithWriter(
     .select('id,username,status')
     .maybeSingle()
 }
+
+export async function upsertProfileWithWriter(
+  writer: SupabaseClient,
+  payload: Record<string, unknown>
+) {
+  return writer
+    .from('profiles')
+    .upsert(payload, { onConflict: 'id' })
+    .select('id,username,status')
+    .maybeSingle()
+}
+
+export async function upsertPrivateContact(
+  writer: SupabaseClient,
+  userId: string,
+  email: string
+) {
+  return writer
+    .from('profile_private_contacts')
+    .upsert(
+      {
+        id: userId,
+        profile_id: userId,
+        email: email.trim().toLowerCase(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    )
+    .select('id,email')
+    .maybeSingle()
+}
+
+export async function findPrivateContact(
+  supabase: SupabaseClient,
+  userId: string
+) {
+  return supabase
+    .from('profile_private_contacts')
+    .select('email')
+    .eq('id', userId)
+    .maybeSingle()
+}

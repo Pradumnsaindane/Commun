@@ -176,6 +176,9 @@ without those values.
 - Configure the deployment health check at `/api/health`; it verifies
   Supabase database access and the hosted rate-limit store without returning
   user data or secrets.
+- Rate limiting uses isolated Upstash credentials. The in-process fallback is
+  local-development only; staging and production fail closed with HTTP 503 when
+  shared Redis is missing or unavailable.
 - Build logs and server logs contain no secrets. Health, error, and database
   outage behavior have been reviewed.
 - Custom hostname, HTTPS, email deliverability, monitoring, rollback, and cost

@@ -77,7 +77,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               <p className="font-mono text-[10px] uppercase tracking-[.2em] text-accent">
                 {membersOnly ? 'Members-only article' : isSnippet ? `Code · ${post.language ?? 'text'}` : isLink ? 'Shared link' : 'Technical article'}
               </p>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.05em] sm:text-6xl">{post.title}</h1>
+              <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tighter sm:text-6xl">{post.title}</h1>
               {post.excerpt && <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">{post.excerpt}</p>}
               {isLink && post.link_url && (
                 <a href={post.link_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-accent hover:border-accent/50">

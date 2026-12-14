@@ -7,7 +7,7 @@ import { marketingNav } from '@/lib/social-navigation'
 
 function SoonLabel() {
   return (
-    <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-subtle">
+    <span className="rounded-sm border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
       Soon
     </span>
   )
@@ -28,7 +28,7 @@ export function LandingHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="rounded-md focus-visible:outline-none" aria-label="Commun.dev home">
+        <Link href="/" className="rounded-md focus-visible:outline-hidden" aria-label="Commun.dev home">
           <Wordmark />
         </Link>
 
@@ -57,16 +57,16 @@ export function LandingHeader() {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/login"
+            href="/explore"
             className="hidden min-h-10 items-center rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:text-foreground sm:inline-flex"
           >
-            Sign in
+            Explore Community
           </Link>
           <Link
-            href="/register"
+            href="/create-profile"
             className="hidden min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover sm:inline-flex"
           >
-            Join the community
+            Create Your Profile
           </Link>
 
           <button
@@ -117,18 +117,18 @@ export function LandingHeader() {
 
           <div className="mt-4 grid gap-2 border-t border-border pt-4">
             <Link
-              href="/login"
+              href="/explore"
               onClick={() => setMenuOpen(false)}
               className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface text-sm font-medium text-foreground"
             >
-              Sign in
+              Explore Community
             </Link>
             <Link
-              href="/register"
+              href="/create-profile"
               onClick={() => setMenuOpen(false)}
               className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground"
             >
-              Join the community
+              Create Your Profile
             </Link>
           </div>
 

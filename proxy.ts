@@ -15,11 +15,11 @@ const protectedPaths = [
   '/notes',
   '/knowledge',
   '/analytics',
+  '/feed',
   '/profile/me',
   '/settings',
   '/saved',
   '/notifications',
-  '/feed',
   '/compose',
   '/write',
   '/moderation',
@@ -33,16 +33,14 @@ export async function proxy(request: NextRequest) {
   const isProtected = protectedPaths.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   )
-  const loginRedirect = () => {
-    const login = new URL('/login', request.url)
-    login.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
-    return NextResponse.redirect(login)
+  const profileRedirect = () => {
+    const target = new URL('/register', request.url)
+    target.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
+    return NextResponse.redirect(target)
   }
 
   // Without a real Supabase project, no session can be trusted. Fail closed on
-  // protected pages instead of silently skipping the auth gate. The previous
-  // behaviour treated `.env.example` placeholders as configured and either
-  // performed pointless DNS lookups or let requests continue after an error.
+  // protected pages instead of silently skipping the auth gate.
   if (!hasSupabaseConfiguration()) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json(
@@ -50,7 +48,7 @@ export async function proxy(request: NextRequest) {
         { status: 503, headers: { 'cache-control': 'no-store' } }
       )
     }
-    return isProtected ? loginRedirect() : response
+    return isProtected ? profileRedirect() : response
   }
 
   // Proxy is only an optimistic navigation gate. API routes authorize inside
@@ -78,12 +76,12 @@ export async function proxy(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (isProtected && !user) {
-      return loginRedirect()
+    if (authPaths.includes(pathname) && user) {
+      return NextResponse.redirect(new URL('/onboarding', request.url))
     }
 
-    if (authPaths.includes(pathname) && user) {
-      return NextResponse.redirect(new URL('/feed', request.url))
+    if (isProtected && !user) {
+      return profileRedirect()
     }
   } catch (err) {
     console.error('Proxy auth check error:', err)
@@ -94,8 +92,8 @@ export async function proxy(request: NextRequest) {
       )
     }
     // A failed auth check must not expose protected pages. Public pages keep
-    // rendering so an outage does not take down the entire marketing surface.
-    if (isProtected) return loginRedirect()
+    // rendering so an outage does not take down the entire community surface.
+    if (isProtected) return profileRedirect()
   }
 
   return response

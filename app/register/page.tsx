@@ -1,7 +1,9 @@
-import type { Metadata } from 'next'
 import { AuthPages } from '@/components/auth/auth-forms'
 
-export const metadata: Metadata = { title: 'Create an account' }
+export const metadata = {
+  title: 'Create an account — Commun',
+  description: 'Create a secure Commun developer account and join the community.',
+}
 
 export default function RegisterPage() {
   return <AuthPages type="register" />
