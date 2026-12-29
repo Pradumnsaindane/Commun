@@ -118,8 +118,9 @@ export function SocialFeed(props: Props) {
 
   const categories: Array<'All' | NewsCategory> = [
     'All', 'Artificial Intelligence and Machine Learning', 'Web Development',
-    'JavaScript and TypeScript', 'Cloud Computing', 'DevOps and Platform Engineering',
-    'Cybersecurity', 'Databases', 'Open Source', 'Developer Tools',
+    'JavaScript and TypeScript', 'Frontend Engineering', 'Backend Engineering',
+    'Cloud Computing', 'DevOps and Platform Engineering', 'Cybersecurity', 'Databases',
+    'Open Source', 'Developer Tools', 'System Design', 'Programming Languages', 'Engineering Careers',
   ]
   const tabClass = (active: boolean) => 'min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors ' +
     (active ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface hover:text-foreground')

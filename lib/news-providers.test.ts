@@ -80,7 +80,7 @@ describe('external developer source adapters', () => {
 
   it('isolates provider failures and does not require the optional daily.dev token', async () => {
     const fetcher: typeof fetch = async () => { throw new Error('offline') }
-    const result = await fetchExternalDeveloperNews(core, { env: {}, fetcher })
+    const result = await fetchExternalDeveloperNews(core, { env: { NODE_ENV: 'test' }, fetcher })
 
     expect(result.sourcesQueried).toBe(4)
     expect(result.sources.find((source) => source.id === 'dailydev')).toMatchObject({
@@ -127,7 +127,7 @@ describe('external developer source adapters', () => {
     }
 
     const result = await fetchExternalDeveloperNews(core, {
-      env: { DAILY_DEV_API_TOKEN: 'server-only-test-token' },
+      env: { NODE_ENV: 'test', DAILY_DEV_API_TOKEN: 'server-only-test-token' },
       fetcher,
     })
 
