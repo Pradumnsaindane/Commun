@@ -396,12 +396,16 @@ export async function getDeveloperNews({
   search,
   page = 1,
   limit = 20,
+  env,
+  fetcher,
 }: {
   supabase?: SupabaseClient
   category?: string
   search?: string
   page?: number
   limit?: number
+  env?: NodeJS.ProcessEnv
+  fetcher?: typeof fetch
 }): Promise<{
   items: NewsItem[]
   total: number
@@ -501,7 +505,7 @@ export async function getDeveloperNews({
     total,
     page: safePage,
     limit: safeLimit,
-    lastSynchronizedAt: lastStoredSync ?? checkedAt,
+    lastSynchronizedAt: checkedAt,
     sources: live.sources,
     sourceErrors,
     databaseStatus,
