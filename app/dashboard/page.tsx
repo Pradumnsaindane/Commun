@@ -20,6 +20,7 @@ export default async function DashboardPage() {
     { data: recentEvents },
     { count: unreadCount },
     { count: myPostsCount },
+    { data: recentProjects, count: projectCount },
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -41,6 +42,12 @@ export default async function DashboardPage() {
       .from('posts')
       .select('id', { count: 'exact', head: true })
       .eq('author_id', user.id),
+    supabase
+      .from('community_projects')
+      .select('id,title,status,visibility,updated_at', { count: 'exact' })
+      .eq('owner_id', user.id)
+      .order('updated_at', { ascending: false })
+      .limit(4),
   ])
 
   const [networkFeed, developerNews] = await Promise.all([
@@ -65,6 +72,8 @@ export default async function DashboardPage() {
       networkPosts={networkFeed.items}
       developerNews={developerNews.items}
       newsSourceCount={developerNews.sources.filter((source) => source.configured).length}
+      recentProjects={recentProjects ?? []}
+      projectCount={projectCount ?? 0}
     />
   )
 }

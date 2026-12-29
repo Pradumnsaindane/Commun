@@ -28,6 +28,8 @@ export interface ProductivityDashboardProps {
   networkPosts: FeedItem[]
   developerNews: NewsItem[]
   newsSourceCount: number
+  recentProjects: Array<{ id: string; title: string; status: string; visibility: string; updated_at: string }>
+  projectCount: number
 }
 
 export function ProductivityDashboard({
@@ -39,6 +41,8 @@ export function ProductivityDashboard({
   networkPosts,
   developerNews,
   newsSourceCount,
+  recentProjects,
+  projectCount,
 }: ProductivityDashboardProps) {
   const [quickActionOpen, setQuickActionOpen] = useState(false)
   const displayName = profile.display_name || userEmail.split('@')[0]
@@ -78,12 +82,24 @@ export function ProductivityDashboard({
             </div>
             <div className="mt-5 border-t border-border/80 pt-3"><Link href="/profile/me" className="text-sm text-muted hover:text-foreground">View your profile <span aria-hidden="true">→</span></Link></div>
           </Card>
-          <Card className="flex flex-col justify-between border-border bg-card p-5 sm:p-6">
-            <div><p className="text-sm font-medium text-muted">Tasks and projects</p><h3 className="mt-3 text-lg font-semibold">Work management isn’t connected yet</h3><p className="mt-2 max-w-lg text-sm leading-6 text-muted">Task and project records aren’t available to this workspace, so there’s nothing to count or display here.</p></div>
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-border/80 pt-4">
-              <Link href="/tasks" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Task board</Link>
-              <Link href="/projects" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Projects</Link>
+          <Card className="border-border bg-card p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-sm font-medium text-muted">Projects you own</p><p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">{projectCount}</p></div>
+              <span className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-accent" aria-hidden="true">▣</span>
             </div>
+            {recentProjects.length > 0 ? (
+              <ul className="mt-4 divide-y divide-border/70 border-t border-border/80">
+                {recentProjects.map((project) => (
+                  <li key={project.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-medium text-foreground">{project.title}</p><p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">{project.status.toLowerCase()} · {project.visibility.toLowerCase()}</p></div>
+                    <Link href={'/projects/' + project.id} className="shrink-0 text-xs font-semibold text-accent hover:underline">Open →</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border-t border-border/80 pt-4 text-sm leading-6 text-muted">You haven’t started a project yet. Give an idea a page and invite other Commun members when you’re ready.</p>
+            )}
+            <Link href="/projects" className="mt-4 inline-flex text-sm font-semibold text-accent hover:underline">{recentProjects.length ? 'Manage projects' : 'Start a project'} →</Link>
           </Card>
         </div>
       </section>
