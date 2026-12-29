@@ -226,7 +226,7 @@ export function CommunLearning({
               <div>
                 <p className="cm-section-label">WHERE THESE STORIES COME FROM</p>
                 <h2>Keep the source<br />in the conversation.</h2>
-                <p className="cm-section-copy">Commun combines public article and discussion metadata from developer publishers. Story links open the publisher's original page; external content remains read-only.</p>
+                <p className="cm-section-copy">Commun combines public article and discussion metadata from developer publishers. Story links open the publisher&apos;s original page; external content remains read-only.</p>
                 <Link className="cm-text-link" href="/news">Browse all developer news <span aria-hidden="true">→</span></Link>
               </div>
               <div className="cm-source-list">
