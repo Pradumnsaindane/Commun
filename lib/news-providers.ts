@@ -31,7 +31,6 @@ type NewsCore = {
 
 type JsonRecord = Record<string, unknown>
 type Fetcher = typeof fetch
-type NewsEnvironment = { DAILY_DEV_API_TOKEN?: string }
 type CachedRequestInit = RequestInit & { next?: { revalidate: number } }
 
 export const NEWS_REFRESH_SECONDS = {
@@ -172,7 +171,7 @@ export function mapDailyDevPosts(payload: unknown, core: NewsCore): ExternalNews
       title,
       summary,
       canonicalUrl: core.normalizeCanonicalUrl(url),
-      sourceName: asString(source?.name) ? 'daily.dev · ' + asString(source?.name) : 'daily.dev',
+      sourceName: asString(source?.name) || 'daily.dev',
       sourceDomain: domainOf(url, 'daily.dev'),
       publishedAt: safeDate(post.createdAt ?? post.publishedAt),
       category: core.categorizeNews(title, summary, tags),
@@ -292,20 +291,9 @@ async function runProvider(
   }
 }
 
-export function getDeveloperNewsSourceStatus(env: NewsEnvironment = process.env as unknown as NewsEnvironment): NewsSourceStatus[] {
-  const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
-  return [
-    sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
-    sourceStatus('github', 'GitHub Engineering', 'RSS', true, NEWS_REFRESH_SECONDS.githubBlog),
-    sourceStatus('hackernews', 'Hacker News', 'Firebase API', true, NEWS_REFRESH_SECONDS.hackerNews),
-    sourceStatus('stackoverflow', 'Stack Overflow', 'REST API', true, NEWS_REFRESH_SECONDS.stackOverflow),
-    sourceStatus('dailydev', 'daily.dev', 'REST API', Boolean(dailyToken), NEWS_REFRESH_SECONDS.dailyDev),
-  ]
-}
-
 export async function fetchExternalDeveloperNews(
   core: NewsCore,
-  options: { env?: NewsEnvironment; fetcher?: Fetcher } = {}
+  options: { env?: NodeJS.ProcessEnv; fetcher?: Fetcher } = {}
 ): Promise<{
   items: ExternalNewsRecord[]
   sourcesQueried: number
@@ -313,16 +301,22 @@ export async function fetchExternalDeveloperNews(
   errors: string[]
   refreshedAt: string
 }> {
-  const env: NewsEnvironment = options.env ?? (process.env as unknown as NewsEnvironment)
+  const env = options.env ?? process.env
   const fetcher = options.fetcher ?? globalThis.fetch
   const errors: string[] = []
   const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
-  const sources = getDeveloperNewsSourceStatus(env)
+  const sources = [
+    sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
+    sourceStatus('github', 'GitHub Engineering', 'RSS', true, NEWS_REFRESH_SECONDS.githubBlog),
+    sourceStatus('hackernews', 'Hacker News', 'Firebase API', true, NEWS_REFRESH_SECONDS.hackerNews),
+    sourceStatus('stackoverflow', 'Stack Overflow', 'REST API', true, NEWS_REFRESH_SECONDS.stackOverflow),
+    sourceStatus('dailydev', 'daily.dev', 'REST API', Boolean(dailyToken), NEWS_REFRESH_SECONDS.dailyDev),
+  ]
 
   const [devToItems, githubItems, hackerNewsItems, stackOverflowItems, dailyDevItems] = await Promise.all([
     runProvider(sources[0], errors, async () => {
       const response = await fetcher(
-        'https://dev.to/api/articles?state=fresh&per_page=20',
+        'https://dev.to/api/articles?per_page=20&state=fresh',
         requestInit(NEWS_REFRESH_SECONDS.devTo, { 'User-Agent': 'Commun.dev-Intelligence/1.0', Accept: 'application/json' })
       )
       if (!response.ok) throw new Error('DEV Community request failed')

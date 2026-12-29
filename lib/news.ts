@@ -6,7 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { isSearchableTerm, orIlikeFilter, sanitizeSearchTerm } from '@/lib/search-query'
-import { fetchExternalDeveloperNews, getDeveloperNewsSourceStatus, type NewsSourceStatus } from '@/lib/news-providers'
+import { fetchExternalDeveloperNews, type ExternalNewsRecord, type NewsSourceStatus } from '@/lib/news-providers'
 
 export const NEWS_CATEGORIES = [
   'Artificial Intelligence and Machine Learning',
@@ -36,7 +36,7 @@ export type NewsCategory = (typeof NEWS_CATEGORIES)[number]
 export const newsQuerySchema = z.object({
   category: z.enum(['All', ...NEWS_CATEGORIES]).catch('All'),
   q: z.string().trim().max(120).catch(''),
-  page: z.coerce.number().int().min(1).catch(1),
+  page: z.coerce.number().int().min(1).max(50).catch(1),
   limit: z.coerce.number().int().min(1).max(50).catch(20),
 })
 
@@ -281,36 +281,67 @@ export function categorizeNews(
 }
 
 /**
- * Fetch public metadata from developer publishers. Each provider uses the
- * framework data cache with its own refresh interval.
+ * Fetch external developer content through the shared provider adapters.
+ *
+ * Provider requests use independent Next.js revalidation windows, so the
+ * dashboard, learning page, and social feed share cached upstream responses
+ * rather than hitting every source on every render.
  */
-export async function fetchNewsFromSources(): Promise<{
-  items: Omit<NewsItem, 'id' | 'ingestedAt'>[]
+export async function fetchNewsFromSources(options: {
+  env?: NodeJS.ProcessEnv
+  fetcher?: typeof fetch
+} = {}): Promise<{
+  items: ExternalNewsRecord[]
   sourcesQueried: number
   sources: NewsSourceStatus[]
   errors: string[]
-  refreshedAt: string
 }> {
-  return fetchExternalDeveloperNews({
+  const result = await fetchExternalDeveloperNews({
     normalizeCanonicalUrl,
     categorizeNews,
-  })
+  }, options)
+
+  return {
+    items: result.items,
+    sourcesQueried: result.sourcesQueried,
+    sources: result.sources,
+    errors: result.errors,
+  }
 }
 
-// In-memory fallback cache when database table is not provisioned or during local runs
-let memoryCache: { items: NewsItem[]; lastSync: string } | null = null
+function externalToNewsItem(item: ExternalNewsRecord, ingestedAt: string): NewsItem {
+  return {
+    ...item,
+    id: 'external:' + item.canonicalUrl,
+    ingestedAt,
+  }
+}
+
+function matchesNewsQuery(item: NewsItem | ExternalNewsRecord, category: string | undefined, term: string): boolean {
+  if (category && category !== 'All' && item.category !== category) return false
+  if (isSearchableTerm(term)) {
+    const needle = term.toLowerCase()
+    return item.title.toLowerCase().includes(needle) || item.summary.toLowerCase().includes(needle)
+  }
+  return true
+}
 
 /**
- * Ingest news items into Supabase PostgreSQL database table `developer_news`.
+ * Ingest public-source metadata into Supabase. External articles stay linked to
+ * their original publishers; Commun stores only the headline, short summary,
+ * attribution, canonical URL, tags, and source metrics.
  */
 export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<IngestionResult> {
-  const { items, sourcesQueried, sources, errors, refreshedAt } = await fetchNewsFromSources()
+  const { items, sourcesQueried, sources, errors } = await fetchNewsFromSources()
   const now = new Date().toISOString()
   let inserted = 0
   let skipped = 0
+  let databaseError: string | null = null
 
-  if (items.length > 0) {
-    const records = items.map((item) => ({
+  const validItems = items.filter((item) => item.title.trim().length >= 3 && item.canonicalUrl.startsWith('https://'))
+
+  if (validItems.length > 0) {
+    const records = validItems.map((item) => ({
       title: item.title.slice(0, 300),
       summary: item.summary.slice(0, 1000),
       canonical_url: item.canonicalUrl,
@@ -325,58 +356,41 @@ export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<Ing
     }))
 
     try {
-      const existingResult = await supabase
+      const { data, error } = await supabase
         .from('developer_news')
-        .select('canonical_url')
-        .in('canonical_url', records.map((record) => record.canonical_url))
+        .upsert(records, { onConflict: 'canonical_url', ignoreDuplicates: true })
+        .select('id')
 
-      if (existingResult.error) {
-        errors.push('Unable to check existing developer news records.')
+      if (error) {
+        databaseError = 'Supabase could not persist the external news records.'
       } else {
-        const existingUrls = new Set(
-          ((existingResult.data ?? []) as { canonical_url: string }[]).map((row) => row.canonical_url)
-        )
-        const upsertResult = await supabase
-          .from('developer_news')
-          .upsert(records, { onConflict: 'canonical_url', ignoreDuplicates: false })
-
-        if (upsertResult.error) {
-          errors.push('Unable to refresh developer news records.')
-        } else {
-          inserted = records.filter((record) => !existingUrls.has(record.canonical_url)).length
-          skipped = records.length - inserted
-        }
+        inserted = data?.length ?? 0
+        skipped = Math.max(0, validItems.length - inserted)
       }
     } catch {
-      errors.push('Developer news could not be persisted to Supabase.')
+      databaseError = 'Supabase could not persist the external news records.'
     }
-  } else if (sourcesQueried === 0) {
-    errors.push('No external developer news sources are configured.')
   }
 
-  memoryCache = {
-    items: items.map((item, index) => ({
-      ...item,
-      id: 'live-' + item.sourceDomain + '-' + index,
-      ingestedAt: now,
-    })),
-    lastSync: now,
-  }
+  if (databaseError) errors.push(databaseError)
 
+  const everyConfiguredSourceFailed = sourcesQueried > 0 && items.length === 0 && errors.length >= sourcesQueried
   return {
-    success: items.length > 0 && errors.length < sources.filter((source) => source.configured).length,
+    success: !databaseError && !everyConfiguredSourceFailed && sourcesQueried > 0,
     sourcesQueried,
-    totalFetched: items.length,
+    totalFetched: validItems.length,
     newItemsInserted: inserted,
     duplicatesSkipped: skipped,
-    lastSynchronizedAt: refreshedAt,
+    lastSynchronizedAt: now,
     errors,
     sources,
   }
 }
 
 /**
- * Retrieve developer news records with category filtering, search, and pagination.
+ * Merge the persisted index with the latest cached upstream responses.
+ * Supabase provides durable history and deduplication; live provider reads make
+ * new stories visible before the next scheduled ingestion run.
  */
 export async function getDeveloperNews({
   supabase,
@@ -384,12 +398,16 @@ export async function getDeveloperNews({
   search,
   page = 1,
   limit = 20,
+  env,
+  fetcher,
 }: {
   supabase?: SupabaseClient
   category?: string
   search?: string
   page?: number
   limit?: number
+  env?: NodeJS.ProcessEnv
+  fetcher?: typeof fetch
 }): Promise<{
   items: NewsItem[]
   total: number
@@ -397,15 +415,20 @@ export async function getDeveloperNews({
   limit: number
   lastSynchronizedAt: string | null
   sources: NewsSourceStatus[]
+  sourceErrors: string[]
+  databaseStatus: 'connected' | 'unavailable' | 'not_configured'
 }> {
-  const safePage = Math.max(1, Math.floor(page))
-  const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)))
   const term = sanitizeSearchTerm(search, 80)
-  const searchable = isSearchableTerm(term)
+  const safePage = Math.min(50, Math.max(1, Math.floor(Number.isFinite(page) ? page : 1)))
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 20)))
+  const from = (safePage - 1) * safeLimit
+  const live = await fetchNewsFromSources({ env, fetcher })
+  const checkedAt = new Date().toISOString()
+
   let storedItems: NewsItem[] = []
-  let storedTotal = 0
-  let storedSync: string | null = null
-  let storedQuerySucceeded = false
+  let storedCount = 0
+  let databaseStatus: 'connected' | 'unavailable' | 'not_configured' = supabase ? 'connected' : 'not_configured'
+  const sourceErrors = [...live.errors]
 
   if (supabase) {
     try {
@@ -418,99 +441,73 @@ export async function getDeveloperNews({
       const orFilter = orIlikeFilter(['title', 'summary'], term)
       if (orFilter) query = query.or(orFilter)
 
-      const from = (safePage - 1) * safeLimit
-      const result = await query.range(from, from + safeLimit - 1)
-      if (!result.error) {
-        storedQuerySucceeded = true
-        storedTotal = result.count ?? 0
-        storedItems = (result.data ?? []).map((row: any) => ({
-          id: row.id,
-          title: row.title,
-          summary: row.summary,
-          canonicalUrl: row.canonical_url,
-          sourceName: row.source_name,
-          sourceDomain: row.source_domain,
-          publishedAt: row.published_at,
-          ingestedAt: row.ingested_at,
-          category: row.category,
-          tags: row.tags ?? [],
-          imageUrl: row.image_url,
-          score: row.score ?? 0,
-        }))
-        storedSync = storedItems[0]?.ingestedAt ?? null
+      // Load the prefix through the requested page so sorting with live provider
+      // items does not create empty pages. Both page and limit are bounded.
+      const rowWindow = Math.min(2_500, from + safeLimit)
+      const { data, count, error } = await query.limit(rowWindow)
+      if (error) {
+        databaseStatus = 'unavailable'
+        sourceErrors.push('Supabase news storage is temporarily unavailable; showing live provider results.')
+      } else {
+        const rows = (data ?? []) as Record<string, unknown>[]
+        storedCount = count ?? rows.length
+        storedItems = rows.map((row) => ({
+          id: String(row.id),
+          title: String(row.title ?? ''),
+          summary: String(row.summary ?? ''),
+          canonicalUrl: String(row.canonical_url ?? ''),
+          sourceName: String(row.source_name ?? ''),
+          sourceDomain: String(row.source_domain ?? ''),
+          publishedAt: String(row.published_at ?? ''),
+          ingestedAt: String(row.ingested_at ?? checkedAt),
+          category: row.category as NewsCategory,
+          tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+          imageUrl: typeof row.image_url === 'string' ? row.image_url : null,
+          score: typeof row.score === 'number' ? row.score : Number(row.score ?? 0),
+        })).filter((item) => item.title && item.canonicalUrl && matchesNewsQuery(item, category, term))
       }
     } catch {
-      storedQuerySucceeded = false
+      databaseStatus = 'unavailable'
+      sourceErrors.push('Supabase news storage is temporarily unavailable; showing live provider results.')
     }
   }
 
-  const storeIsFresh = Boolean(storedSync && Date.now() - Date.parse(storedSync) < 5 * 60 * 1000)
-  if (storedQuerySucceeded && storeIsFresh) {
-    const sources = getDeveloperNewsSourceStatus().map((source) => ({
-      ...source,
-      fetched: storedItems.filter((item) => item.sourceName === source.label || (source.id === 'dailydev' && item.sourceName.startsWith('daily.dev ·'))).length,
-    }))
-    return {
-      items: storedItems,
-      total: storedTotal,
-      page: safePage,
-      limit: safeLimit,
-      lastSynchronizedAt: storedSync,
-      sources,
+  const merged = new Map<string, NewsItem>()
+  for (const item of storedItems) merged.set(item.canonicalUrl, item)
+
+  let newLiveItems = 0
+  for (const item of live.items) {
+    if (!matchesNewsQuery(item, category, term)) continue
+    const existing = merged.get(item.canonicalUrl)
+    if (existing) {
+      merged.set(item.canonicalUrl, {
+        ...existing,
+        title: item.title || existing.title,
+        summary: item.summary || existing.summary,
+        score: item.score || existing.score,
+        tags: item.tags.length ? item.tags : existing.tags,
+        imageUrl: item.imageUrl ?? existing.imageUrl,
+      })
+    } else {
+      merged.set(item.canonicalUrl, externalToNewsItem(item, checkedAt))
+      newLiveItems += 1
     }
   }
 
-  const external = await fetchNewsFromSources()
-  const liveItems: NewsItem[] = external.items.map((item, index) => ({
-    ...item,
-    id: 'external-' + item.sourceDomain + '-' + index,
-    ingestedAt: external.refreshedAt,
-  }))
-  const filteredLive = liveItems.filter((item) => {
-    if (category && category !== 'All' && item.category !== category) return false
-    if (searchable && !item.title.toLowerCase().includes(term.toLowerCase()) && !item.summary.toLowerCase().includes(term.toLowerCase())) return false
-    return true
+  const allItems = [...merged.values()].sort((a, b) => {
+    const publishedDifference = Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+    return publishedDifference || b.score - a.score
   })
+  const total = Math.max(storedCount, storedItems.length) + newLiveItems
 
-  if (filteredLive.length > 0) {
-    const from = (safePage - 1) * safeLimit
-    return {
-      items: filteredLive.slice(from, from + safeLimit),
-      total: filteredLive.length,
-      page: safePage,
-      limit: safeLimit,
-      lastSynchronizedAt: external.refreshedAt,
-      sources: external.sources,
-    }
-  }
-
-  if (storedQuerySucceeded) {
-    return {
-      items: storedItems,
-      total: storedTotal,
-      page: safePage,
-      limit: safeLimit,
-      lastSynchronizedAt: storedSync,
-      sources: external.sources,
-    }
-  }
-
-  if (!memoryCache || Date.now() - Date.parse(memoryCache.lastSync) > 10 * 60 * 1000) {
-    memoryCache = { items: liveItems, lastSync: external.refreshedAt }
-  }
-
-  const filteredCache = memoryCache.items.filter((item) => {
-    if (category && category !== 'All' && item.category !== category) return false
-    if (searchable && !item.title.toLowerCase().includes(term.toLowerCase()) && !item.summary.toLowerCase().includes(term.toLowerCase())) return false
-    return true
-  })
-  const from = (safePage - 1) * safeLimit
   return {
-    items: filteredCache.slice(from, from + safeLimit),
-    total: filteredCache.length,
+    items: allItems.slice(from, from + safeLimit),
+    total,
     page: safePage,
     limit: safeLimit,
-    lastSynchronizedAt: memoryCache.lastSync,
-    sources: external.sources,
+    lastSynchronizedAt: checkedAt,
+    sources: live.sources,
+    sourceErrors,
+    databaseStatus,
   }
 }

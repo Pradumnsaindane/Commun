@@ -1,3 +1,11 @@
 {
-  "framework": "nextjs"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "schedules": {
+    "developer-news-sync": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/v1/news/ingest",
+      "requestMethod": "POST"
+    }
+  }
 }

@@ -25,7 +25,7 @@ export default async function NewsPage({
     }
   }
 
-  const { items, total, lastSynchronizedAt, sources } = await getDeveloperNews({
+  const { items, total, lastSynchronizedAt, sources, sourceErrors, databaseStatus } = await getDeveloperNews({
     supabase,
     category: activeCategory,
     search: searchQuery,
@@ -39,7 +39,7 @@ export default async function NewsPage({
     <PageContainer
       eyebrow="Technology Intelligence"
       title="Developer News"
-      description="Public engineering stories and technical discussions from developer publishers, with original links and source attribution."
+      description="Fresh engineering links, developer-community discussions, and open-source updates from independent sources."
     >
       {/* Top Controls: Search and Navigation */}
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
@@ -254,36 +254,29 @@ export default async function NewsPage({
         {/* Sidebar: Curated Sources and Context */}
         <aside className="space-y-5">
           <Card className="p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Intelligence Policy</p>
-            <h3 className="mt-3 text-sm font-semibold">Verified Tech Feeds Only</h3>
+            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Source policy</p>
+            <h3 className="mt-3 text-sm font-semibold">Publisher previews, original articles</h3>
             <p className="mt-2 text-xs leading-5 text-muted">
-              Commun displays public story metadata from developer publishers and community discussion feeds. External items remain read-only, retain their original publisher links, and are not presented as Commun-authored posts.
+              Commun stores short metadata previews, source attribution, canonical links, and public engagement signals. Full articles remain on their original publishers. External stories are not treated as Commun member posts.
             </p>
+            <p className="mt-3 text-xs text-muted">Database: <strong className="text-foreground">{databaseStatus.replace('_', ' ')}</strong></p>
           </Card>
 
           <Card className="p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Integrated Sources</p>
+            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Connected source status</p>
             <ul className="mt-3 divide-y divide-border/60 text-xs text-muted">
               {sources.map((source) => (
-                <li key={source.id} className="py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span>{source.label}</span>
-                    <span className="font-mono text-[10px] text-accent">{source.protocol}</span>
-                  </div>
-                  <p className={source.error ? 'mt-1 text-[10px] text-red-600' : !source.configured ? 'mt-1 text-[10px] text-amber-700' : 'mt-1 text-[10px] text-muted'}>
-                    {!source.configured
-                      ? 'Optional · add DAILY_DEV_API_TOKEN to enable'
-                      : source.error
-                        ? 'Temporarily unavailable'
-                        : source.queried
-                          ? source.fetched + ' stories checked'
-                          : 'Cached publisher feed'}
-                  </p>
+                <li key={source.id} className="flex items-start justify-between gap-3 py-2">
+                  <span>{source.label}</span>
+                  <span className="text-right font-mono text-[10px] text-accent">
+                    {source.error ? 'Temporarily unavailable' : source.configured ? (source.queried ? source.fetched + ' items' : 'Ready') : 'Token required'}
+                  </span>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[10px] leading-5 text-muted">Publisher refresh is cached per source. daily.dev requires an optional server-side API token.</p>
+            {sourceErrors.length > 0 && <p className="mt-3 text-[11px] leading-5 text-muted">One or more sources did not respond. Other sources continue to load independently.</p>}
           </Card>
+
           <Card className="p-5">
             <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Community Discussion</p>
             <h3 className="mt-3 text-sm font-semibold">Have architecture thoughts?</h3>

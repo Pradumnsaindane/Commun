@@ -91,7 +91,7 @@ describe('news query validation', () => {
         calls.push({ or: filter })
         return builder
       },
-      range: async () => ({
+      limit: async () => ({
         data: [
           {
             id: '1',
@@ -101,7 +101,7 @@ describe('news query validation', () => {
             source_name: 'Example',
             source_domain: 'example.dev',
             published_at: '2026-01-01T00:00:00Z',
-            ingested_at: new Date().toISOString(),
+            ingested_at: '2026-01-01T00:00:00Z',
             category: 'Databases',
             tags: [],
             image_url: null,
@@ -120,6 +120,7 @@ describe('news query validation', () => {
       search: 'react,status.eq.ACTIVE)%',
       page: 1,
       limit: 10,
+      fetcher: async () => { throw new Error('offline') },
     })
 
     expect(calls.find((call) => call.eq)?.eq).toEqual(['category', 'Databases'])
@@ -140,7 +141,6 @@ describe('external news availability', () => {
       expect(result.sourcesQueried).toBe(4)
       expect(result.items).toEqual([])
       expect(result.errors).toHaveLength(4)
-      expect(result.sources.find((source) => source.id === 'dailydev')?.configured).toBe(false)
     } finally {
       fetchMock.mockRestore()
     }
