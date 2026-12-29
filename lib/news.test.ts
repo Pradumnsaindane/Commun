@@ -91,7 +91,7 @@ describe('news query validation', () => {
         calls.push({ or: filter })
         return builder
       },
-      range: async () => ({
+      limit: async () => ({
         data: [
           {
             id: '1',
@@ -120,6 +120,7 @@ describe('news query validation', () => {
       search: 'react,status.eq.ACTIVE)%',
       page: 1,
       limit: 10,
+      fetcher: async () => { throw new Error('offline') },
     })
 
     expect(calls.find((call) => call.eq)?.eq).toEqual(['category', 'Databases'])
@@ -137,9 +138,9 @@ describe('external news availability', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
     try {
       const result = await fetchNewsFromSources()
-      expect(result.sourcesQueried).toBe(3)
+      expect(result.sourcesQueried).toBe(4)
       expect(result.items).toEqual([])
-      expect(result.errors).toHaveLength(3)
+      expect(result.errors).toHaveLength(4)
     } finally {
       fetchMock.mockRestore()
     }

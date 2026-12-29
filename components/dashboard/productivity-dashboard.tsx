@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { QuickActionsModal } from '@/components/workspace/quick-actions-modal'
+import type { FeedItem } from '@/lib/feed'
+import type { NewsItem } from '@/lib/news'
+import { FeedCard } from '@/components/feed/feed-card'
 
 export interface ProductivityDashboardProps {
   profile: {
@@ -22,6 +25,12 @@ export interface ProductivityDashboardProps {
   }>
   unreadNotificationsCount: number
   myArticlesCount: number
+  networkPosts: FeedItem[]
+  developerNews: NewsItem[]
+  newsSourceCount: number
+  recentProjects: Array<{ id: string; title: string; status: string; visibility: string; updated_at: string }>
+  projectCount: number
+  projectDataAvailable: boolean
 }
 
 export function ProductivityDashboard({
@@ -30,6 +39,12 @@ export function ProductivityDashboard({
   recentActivity,
   unreadNotificationsCount,
   myArticlesCount,
+  networkPosts,
+  developerNews,
+  newsSourceCount,
+  recentProjects,
+  projectCount,
+  projectDataAvailable,
 }: ProductivityDashboardProps) {
   const [quickActionOpen, setQuickActionOpen] = useState(false)
   const displayName = profile.display_name || userEmail.split('@')[0]
@@ -69,12 +84,26 @@ export function ProductivityDashboard({
             </div>
             <div className="mt-5 border-t border-border/80 pt-3"><Link href="/profile/me" className="text-sm text-muted hover:text-foreground">View your profile <span aria-hidden="true">→</span></Link></div>
           </Card>
-          <Card className="flex flex-col justify-between border-border bg-card p-5 sm:p-6">
-            <div><p className="text-sm font-medium text-muted">Tasks and projects</p><h3 className="mt-3 text-lg font-semibold">Work management isn’t connected yet</h3><p className="mt-2 max-w-lg text-sm leading-6 text-muted">Task and project records aren’t available to this workspace, so there’s nothing to count or display here.</p></div>
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-border/80 pt-4">
-              <Link href="/tasks" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Task board</Link>
-              <Link href="/projects" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Projects</Link>
+          <Card className="border-border bg-card p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-sm font-medium text-muted">Projects you own</p><p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">{projectDataAvailable ? projectCount : '—'}</p></div>
+              <span className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-accent" aria-hidden="true">▣</span>
             </div>
+            {!projectDataAvailable ? (
+              <p className="mt-4 border-t border-border/80 pt-4 text-sm leading-6 text-muted">Project records are unavailable. Check the Supabase connection and confirm that the Commun projects migration has been applied.</p>
+            ) : recentProjects.length > 0 ? (
+              <ul className="mt-4 divide-y divide-border/70 border-t border-border/80">
+                {recentProjects.map((project) => (
+                  <li key={project.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-medium text-foreground">{project.title}</p><p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">{project.status.toLowerCase()} · {project.visibility.toLowerCase()}</p></div>
+                    <Link href={'/projects/' + project.id} className="shrink-0 text-xs font-semibold text-accent hover:underline">Open →</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border-t border-border/80 pt-4 text-sm leading-6 text-muted">You haven’t started a project yet. Give an idea a page and invite other Commun members when you’re ready.</p>
+            )}
+            <Link href="/projects" className="mt-4 inline-flex text-sm font-semibold text-accent hover:underline">{recentProjects.length ? 'Manage projects' : 'Start a project'} →</Link>
           </Card>
         </div>
       </section>
@@ -102,6 +131,58 @@ export function ProductivityDashboard({
           <div className="mt-4 flex items-center justify-between rounded-lg border border-border/80 bg-surface/70 px-4 py-3 text-sm"><span className="text-muted">Unread notifications</span><strong className="font-semibold tabular-nums">{unreadNotificationsCount}</strong></div>
         </section>
       </div>
+
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]" aria-label="Your developer network and external news">
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[.16em] text-accent">Your network</p>
+              <h2 className="mt-1 text-lg font-semibold">Latest from people you follow</h2>
+            </div>
+            <Link href="/feed?tab=following" className="shrink-0 text-xs font-semibold text-accent hover:underline">Open feed →</Link>
+          </div>
+          {networkPosts.length > 0 ? (
+            <div className="space-y-3">
+              {networkPosts.map((post) => <FeedCard key={post.id} item={post} canInteract />)}
+            </div>
+          ) : (
+            <Card className="border-dashed border-border bg-surface/50 p-5">
+              <p className="text-sm font-medium">Your network is getting started.</p>
+              <p className="mt-1 text-xs leading-5 text-muted">Follow developers to bring their posts into this space, or browse the public latest feed.</p>
+              <Link href="/discover" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Find developers →</Link>
+            </Card>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[.16em] text-accent">Developer signal</p>
+              <h2 className="mt-1 text-lg font-semibold">From across the community</h2>
+            </div>
+            <Link href="/news" className="shrink-0 text-xs font-semibold text-accent hover:underline">All news →</Link>
+          </div>
+          <Card className="border-border bg-card p-4">
+            <p className="text-xs text-muted">{developerNews.length} recent stories · {newsSourceCount} configured public sources</p>
+            {developerNews.length > 0 ? (
+              <div className="mt-2 divide-y divide-border/70">
+                {developerNews.map((story) => (
+                  <article key={story.canonicalUrl} className="py-3 first:pt-2 last:pb-1">
+                    <p className="font-mono text-[9px] uppercase tracking-wider text-accent">{story.sourceName} · {story.sourceDomain}</p>
+                    <a href={story.canonicalUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block text-sm font-medium leading-5 text-foreground hover:text-accent">
+                      {story.title} <span aria-hidden="true">↗</span>
+                    </a>
+                    <time dateTime={story.publishedAt} className="mt-1 block text-[10px] text-muted">{new Date(story.publishedAt).toLocaleDateString()}</time>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm leading-6 text-muted">External sources are temporarily unavailable. Open Developer News to check source status and try again.</p>
+            )}
+          </Card>
+        </div>
+      </section>
 
       <QuickActionsModal isOpen={quickActionOpen} onClose={() => setQuickActionOpen(false)} />
     </div>

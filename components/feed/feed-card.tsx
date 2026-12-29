@@ -13,7 +13,7 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(date)
 }
 
-export function FeedCard({ item }: { item: FeedItem }) {
+export function FeedCard({ item, canInteract = true }: { item: FeedItem; canInteract?: boolean }) {
   const [likes, setLikes] = useState(item.likeCount)
   const [liked, setLiked] = useState(item.liked)
   const [saved, setSaved] = useState(item.saved)
@@ -106,7 +106,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
         <button
           type="button"
           onClick={() => void toggle('like')}
-          disabled={pending !== null}
+          disabled={pending !== null || !canInteract}
           aria-pressed={liked}
           aria-label={`${liked ? 'Unlike' : 'Like'} this post, ${likes} likes`}
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors disabled:opacity-60 ${liked ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted hover:text-foreground'}`}
@@ -119,7 +119,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
         <button
           type="button"
           onClick={() => void toggle('save')}
-          disabled={pending !== null}
+          disabled={pending !== null || !canInteract}
           aria-pressed={saved}
           className={`inline-flex min-h-9 items-center rounded-lg border px-3 text-xs font-medium transition-colors disabled:opacity-60 ${saved ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted hover:text-foreground'}`}
         >
@@ -132,6 +132,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
           Open →
         </Link>
       </footer>
+      {!canInteract && <p className="mt-3 text-xs text-muted">Sign in to like or save this post. <Link href="/login?next=/feed" className="font-semibold text-accent hover:underline">Sign in →</Link></p>}
       {message && <p role="status" className="mt-2 text-xs text-muted">{message}</p>}
     </article>
   )

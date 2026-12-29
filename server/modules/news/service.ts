@@ -5,21 +5,27 @@ import { getDeveloperNews, ingestDeveloperNews, parseNewsQuery } from '@/lib/new
 import { failure, success } from '@/server/http/result'
 
 export async function getNews(request: Request) {
-  // One validated query shape is shared with the RSC page. Invalid values are
-  // clamped to safe defaults and search terms are sanitised in getDeveloperNews
-  // before they can reach a PostgREST filter.
   const parsed = parseNewsQuery(Object.fromEntries(new URL(request.url).searchParams))
+  let supabase
+
+  try {
+    supabase = await createClient()
+  } catch {
+    // Public provider feeds remain readable when the database is not configured.
+  }
 
   const result = await getDeveloperNews({
-    supabase: await createClient(),
+    supabase,
     category: parsed.category,
     search: parsed.q || undefined,
     page: parsed.page,
     limit: parsed.limit,
   })
-  return success(result)
-}
 
+  return success(result, 200, {
+    'cache-control': 'public, s-maxage=60, stale-while-revalidate=300',
+  })
+}
 export async function ingestNews(request: Request) {
   const cronSecret = process.env.CRON_SECRET
   const authHeader = request.headers.get('authorization')
@@ -39,9 +45,14 @@ export async function ingestNews(request: Request) {
     }
   }
 
+  const supabase = createAdminClient()
+  if (!supabase) {
+    return failure('News ingestion requires a configured Supabase service-role key.', 503)
+  }
+
   try {
-    const result = await ingestDeveloperNews(createAdminClient())
-    return result.success ? success(result) : failure('Developer news ingestion failed.', 500)
+    const result = await ingestDeveloperNews(supabase)
+    return result.success ? success(result) : failure('Developer news ingestion failed.', 502)
   } catch (error) {
     logServer('error', 'news.ingest.failed', {
       message: error instanceof Error ? error.message.slice(0, 200) : 'unknown',

@@ -43,3 +43,4 @@ export function listArticles(params: { page?: number; limit?: number; author?: s
 export function createArticle(input: ArticleInput) {
   return apiRequest<{ post: { id: string; slug: string } }>('/posts', { method: 'POST', body: input })
 }
+
