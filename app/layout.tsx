@@ -3,6 +3,7 @@ import './globals.css'
 import './commun.css'
 import './commun-workspace.css'
 import './commun-classic.css'
+import './commun-agentforge.css'
 import { AppShell } from '@/components/layout/app-shell'
 import { geistMono, geistSans } from '@/lib/fonts'
 

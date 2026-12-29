@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { HalftoneRobot, CommunityMap } from './classic-illustrations'
+import Image from 'next/image'
 import { Wordmark } from '@/components/social/wordmark'
 
 const sections = [
@@ -52,6 +52,84 @@ const insightSets = {
   Projects: [72, 68, 76, 58, 63, 50, 59, 43, 49, 38, 44, 34],
   Learning: [30, 42, 37, 54, 50, 67, 60, 75, 59, 82, 71, 64],
 } as const
+
+const toolMarks = [
+  { name: 'GitHub', src: '/brand-marks/github.svg', use: 'Code & open source' },
+  { name: 'Slack', src: '/brand-marks/slack.svg', use: 'Team conversations' },
+  { name: 'Discord', src: '/brand-marks/discord.svg', use: 'Community spaces' },
+  { name: 'Figma', src: '/brand-marks/figma.svg', use: 'Interface design' },
+  { name: 'Notion', src: '/brand-marks/notion.svg', use: 'Notes & knowledge' },
+  { name: 'Google', src: '/brand-marks/google.svg', use: 'Docs & productivity' },
+  { name: 'Microsoft', src: '/brand-marks/microsoft.svg', use: 'Developer workflows' },
+  { name: 'YouTube', src: '/brand-marks/youtube.svg', use: 'Video learning' },
+  { name: 'LinkedIn', src: '/brand-marks/linkedin.svg', use: 'Professional connections' },
+  { name: 'X', src: '/brand-marks/x.svg', use: 'Developer conversations' },
+  { name: 'Instagram', src: '/brand-marks/instagram.svg', use: 'Creative sharing' },
+  { name: 'Facebook', src: '/brand-marks/facebook.svg', use: 'Communities' },
+] as const
+
+function HeroProductScene() {
+  return (
+    <div className="af-product-scene" role="img" aria-label="Illustrative Commun workspace with a developer discussion, code example and project preview">
+      <div className="af-product-scene-grid" aria-hidden="true" />
+      <div className="af-product-window">
+        <div className="af-product-windowbar">
+          <div className="af-window-dots"><i /><i /><i /></div>
+          <span>COMMUN.DEV / WORKSPACE</span>
+          <small>ILLUSTRATIVE PREVIEW</small>
+        </div>
+        <div className="af-product-workspace">
+          <aside className="af-product-sidebar">
+            <span className="af-product-monogram">C</span>
+            <b>COMMUN</b>
+            <span className="af-product-sidebar-label">WORKSPACE</span>
+            <span className="af-product-nav-item is-current">◫ &nbsp; Overview</span>
+            <span className="af-product-nav-item">⌘ &nbsp; Discussions</span>
+            <span className="af-product-nav-item">▣ &nbsp; Projects</span>
+            <span className="af-product-nav-item">⌁ &nbsp; Learning</span>
+            <span className="af-product-sidebar-label af-product-sidebar-label--bottom">YOUR SPACE</span>
+            <span className="af-product-nav-item">◎ &nbsp; Profile</span>
+          </aside>
+          <div className="af-product-main">
+            <div className="af-product-welcome">
+              <div>
+                <span>YOUR COMMUNITY / 001</span>
+                <h3>Make room for<br />the next idea.</h3>
+              </div>
+              <span className="af-product-status">OPEN SPACE</span>
+            </div>
+            <div className="af-product-content-grid">
+              <article className="af-product-discussion">
+                <div className="af-product-card-top"><span>DISCUSSION / FEED</span><b>01</b></div>
+                <h4>What are you building this week?</h4>
+                <p>Share a question, sketch or first working version.</p>
+                <div className="af-product-reply"><span>↳ Add to the conversation</span><b>↗</b></div>
+              </article>
+              <article className="af-product-code">
+                <div className="af-product-card-top"><span>CODE SNIPPET</span><b>TS</b></div>
+                <pre><code>{'export async function search(query) {\n  return items.filter(Boolean)\n}'}</code></pre>
+                <span className="af-product-code-foot">TYPESCRIPT / SHARED EXAMPLE</span>
+              </article>
+            </div>
+            <div className="af-product-project">
+              <div>
+                <span>PROJECT / IN PROGRESS</span>
+                <strong>Tiny Search</strong>
+                <small>Share the next step with your team.</small>
+              </div>
+              <span className="af-product-project-link">OPEN PROJECT ↗</span>
+            </div>
+          </div>
+        </div>
+        <div className="af-product-window-foot"><span>COMMUNITY / CODE / PROJECTS / LEARNING</span><span>DEMO CONTENT · NOT LIVE DATA</span></div>
+      </div>
+      <div className="af-product-float af-product-float--github" data-float><Image src="/brand-marks/github.svg" alt="" width={21} height={21} /><span>GitHub</span><small>Code</small></div>
+      <div className="af-product-float af-product-float--slack" data-float><Image src="/brand-marks/slack.svg" alt="" width={21} height={21} /><span>Slack</span><small>Chat</small></div>
+      <div className="af-product-float af-product-float--figma" data-float><Image src="/brand-marks/figma.svg" alt="" width={21} height={21} /><span>Figma</span><small>Design</small></div>
+      <div className="af-product-float af-product-float--notion" data-float><Image src="/brand-marks/notion.svg" alt="" width={21} height={21} /><span>Notion</span><small>Notes</small></div>
+    </div>
+  )
+}
 
 function ButtonLink({ href, children, variant = 'dark', external = false }: { href: string; children: ReactNode; variant?: 'dark' | 'line' | 'light'; external?: boolean }) {
   return <Link href={href} className={`af-button af-button--${variant}`} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>{children}</Link>
@@ -148,7 +226,55 @@ function FeatureGlyph({ variant }: { variant: number }) {
 }
 
 function Integrations() {
-  return <section className="af-section af-integrations" id="integrations"><div className="af-container"><SectionHeading title="Bring your tools into the conversation" description="A developer community works best when the context stays close to the things you are building." /><div className="af-integration-layout"><div className="af-integration-art"><div className="af-integration-label">COMMUNITY / CONNECTIONS</div><CommunityMap /><div className="af-integration-foot"><span>POSTS + QUESTIONS</span><span>CODE + PROJECTS</span><span>PEOPLE + LEARNING</span></div></div><div className="af-integration-copy">{[['Code snippets', 'Share a useful example with the explanation and context that make it easier to learn from.'], ['Project teams', 'Create a project page and invite Commun members by username to help move it forward.'], ['Learning paths', 'Explore developer topics and keep useful learning resources close to your work.']].map(([title, text], index) => <article key={title}><span>0{index + 1}</span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div></div></div></section>
+  const stories = [
+    ['01', 'Show your process', 'Bring code snippets, design notes and project updates into the discussion.'],
+    ['02', 'Find your people', 'Meet developers through shared interests, useful questions and projects.'],
+    ['03', 'Keep learning visible', 'Turn what you discover into notes and resources other developers can use.'],
+  ]
+
+  return (
+    <section className="af-section af-integrations" id="integrations">
+      <div className="af-container">
+        <SectionHeading
+          title="Your stack is part of your story"
+          description="The tools are where you create. Commun is where you share the thinking, questions and progress behind the work."
+        />
+        <div className="af-tool-ecosystem">
+          <div className="af-tool-marquee" aria-hidden="true">
+            <div className="af-tool-track">
+              {[...toolMarks, ...toolMarks].map((tool, index) => (
+                <span className="af-tool-pill" key={tool.name + '-' + index}>
+                  <Image src={tool.src} alt="" width={23} height={23} />
+                  <b>{tool.name}</b>
+                  <small>{tool.use}</small>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="af-ecosystem-grid">
+            <div className="af-ecosystem-hub">
+              <span className="af-kicker">THE COMMUNITY LAYER</span>
+              <strong>COMMUN<span>.DEV</span></strong>
+              <p>Share what you learn around the tools and projects you already use.</p>
+              <div className="af-ecosystem-tags"><span>CODE</span><i /><span>PEOPLE</span><i /><span>IDEAS</span></div>
+            </div>
+            <div className="af-ecosystem-stories">
+              {stories.map(([number, title, text]) => (
+                <article key={number}>
+                  <span>{number}</span>
+                  <div><h3>{title}</h3><p>{text}</p></div>
+                  <b aria-hidden="true">↗</b>
+                </article>
+              ))}
+            </div>
+          </div>
+          <p className="af-ecosystem-disclaimer">
+            Tool marks are trademarks of their respective owners and represent the wider developer ecosystem. They do not indicate live integrations, OAuth connections or automatic data syncing with Commun.dev.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function Capabilities() {
@@ -292,6 +418,14 @@ export function CommunClassicHome() {
             scrollTrigger: { trigger: element, start: 'top 90%', once: true },
           })
         })
+
+        const sectionText = root.querySelectorAll<HTMLElement>('.af-section-head h2, .af-section-head p')
+        sectionText.forEach((element, index) => {
+          gsap.fromTo(element, { autoAlpha: 0, y: 18 }, {
+            autoAlpha: 1, y: 0, duration: .64, delay: index % 2 ? .06 : 0, ease: 'power3.out',
+            scrollTrigger: { trigger: element, start: 'top 91%', once: true },
+          })
+        })
       }, root)
 
       cleanup = () => ctx.revert()
@@ -319,8 +453,8 @@ export function CommunClassicHome() {
           <div className="af-container af-hero-grid">
             <div className="af-hero-copy">
               <p className="af-announcement">COMMUN.DEV — A place to build in public</p>
-              <h1>Make something.<br />Learn out loud.</h1>
-              <p className="af-hero-lede">Share what you are building, find people who care about the work, and learn together as you go.</p>
+              <h1><span className="af-heading-line">Make something.</span><br /><span className="af-heading-highlight">Learn out loud.</span></h1>
+              <p className="af-hero-lede">A home for developers to share code, find collaborators, and turn everyday learning into meaningful projects.</p>
               <div className="af-hero-actions">
                 <ButtonLink href="/explore">Explore the community</ButtonLink>
                 <ButtonLink href="/projects" variant="line">Start a project</ButtonLink>
@@ -328,12 +462,9 @@ export function CommunClassicHome() {
               <p className="af-hero-note">A developer community for ideas, code, projects, and learning.</p>
               <div className="af-hero-scroll-cue" aria-hidden="true"><i /> SCROLL TO EXPLORE</div>
             </div>
-            <div className="af-robot-wrap">
-              <HalftoneRobot />
-              <span className="af-robot-caption">PLATE 01 / COMMUNITY STUDY</span>
-              <span className="af-float-chip af-float-chip--one" data-float>01 / Share your work</span>
-              <span className="af-float-chip af-float-chip--two" data-float>02 / Find collaborators</span>
-              <span className="af-float-chip af-float-chip--three" data-float>03 / Learn together</span>
+            <div className="af-robot-wrap af-robot-wrap--product">
+              <HeroProductScene />
+              <span className="af-robot-caption">PLATE 01 / THE COMMUN WORKSPACE</span>
             </div>
           </div>
         </section>
