@@ -605,16 +605,113 @@ function Integrations() {
   )
 }
 
-function Capabilities() {
-  const items = [
-    ['Find', 'Explore members and conversations by the topics you care about.', 'socket'],
-    ['Share', 'Publish code, questions, and progress that other developers can learn from.', 'branch'],
-    ['Build', 'Invite people into a project and work through the next step together.', 'stack'],
-  ]
-  return <section className="af-section af-capabilities" id="capabilities"><div className="af-container"><SectionHeading title="Make learning part of the build" description="Find useful resources, ask better questions, and share what you discover along the way." /><div className="af-capability-row">{items.map(([title, text, type], index) => <article key={title} className="af-capability"><span className="af-capability-number">0{index + 1}</span><div className={`af-capability-sketch sketch-${type}`} aria-hidden="true"><i /><i /><i /><i /><b>{type === 'socket' ? '↔' : type === 'branch' ? '⌘' : '≋'}</b></div><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>
+function useSectionReveal() {
+  const sectionRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+
+    if (!('IntersectionObserver' in window)) {
+      section.classList.add('is-in-view')
+      return
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        section.classList.add('is-in-view')
+        observer.disconnect()
+      }
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' })
+
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
+
+  return sectionRef
 }
 
-function Insights() {
+function Capabilities() {
+  const [active, setActive] = useState(0)
+  const sectionRef = useSectionReveal()
+  const items = [
+    {
+      title: 'Find',
+      text: 'Explore members and conversations by the topics you care about.',
+      type: 'socket',
+      detailTitle: 'Start with a shared interest.',
+      detail: 'Browse developer profiles, discover conversations, and meet people through the topics and tools you already care about.',
+      action: 'Explore developers',
+      href: '/explore',
+    },
+    {
+      title: 'Share',
+      text: 'Publish code, questions, and progress that other developers can learn from.',
+      type: 'branch',
+      detailTitle: 'Make what you know useful to someone else.',
+      detail: 'Share a question, a focused code sample, or a lesson from your work. A little context can give another developer a useful place to start.',
+      action: 'Join and share',
+      href: '/register',
+    },
+    {
+      title: 'Build',
+      text: 'Invite people into a project and work through the next step together.',
+      type: 'stack',
+      detailTitle: 'Turn the next step into a shared effort.',
+      detail: 'Give an idea a project page, show what needs to happen next, and invite Commun members when another perspective would help.',
+      action: 'Browse projects',
+      href: '/projects',
+    },
+  ]
+  const selected = items[active]
+
+  return (
+    <section ref={sectionRef} className="af-section af-capabilities" id="capabilities">
+      <div className="af-container">
+        <SectionHeading
+          title="Make learning part of the build"
+          description="Find useful resources, ask better questions, and share what you discover along the way."
+        />
+        <div className="af-capability-row" role="group" aria-label="Ways to take part in Commun">
+          {items.map((item, index) => (
+            <article key={item.title} className={'af-capability' + (active === index ? ' is-active' : '')}>
+              <button
+                type="button"
+                className="af-capability-select"
+                aria-pressed={active === index}
+                aria-controls="af-capability-detail"
+                onClick={() => setActive(index)}
+              >
+                <span className="af-capability-number">0{index + 1}</span>
+                <span className={'af-capability-sketch sketch-' + item.type} aria-hidden="true">
+                  <i /><i /><i /><i />
+                  <b>{item.type === 'socket' ? '↔' : item.type === 'branch' ? '⌘' : '≋'}</b>
+                </span>
+                <strong className="af-capability-title">{item.title}</strong>
+                <span className="af-capability-description">{item.text}</span>
+                <span className="af-capability-prompt">Explore this path <ArrowUpRight aria-hidden="true" /></span>
+              </button>
+            </article>
+          ))}
+        </div>
+
+        <div key={selected.title} id="af-capability-detail" className="af-capability-detail" aria-live="polite">
+          <div className="af-capability-detail-meta">
+            <span>YOUR NEXT STEP</span>
+            <span>0{active + 1} / 03</span>
+          </div>
+          <div className="af-capability-detail-copy">
+            <h3>{selected.detailTitle}</h3>
+            <p>{selected.detail}</p>
+          </div>
+          <Link href={selected.href} className="af-capability-detail-link">
+            {selected.action} <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}function Insights() {
   const [metric, setMetric] = useState<keyof typeof insightSets>('Posts')
   const [range, setRange] = useState<'7 days' | '30 days' | '90 days'>('7 days')
   const sourcePoints = insightSets[metric]
@@ -641,12 +738,122 @@ function Pricing() {
 
 function Testimonials() {
   const [index, setIndex] = useState(0)
-  const onKeys = (event: KeyboardEvent<HTMLElement>) => { if (event.key === 'ArrowRight') setIndex(value => (value + 1) % quotes.length); if (event.key === 'ArrowLeft') setIndex(value => (value + quotes.length - 1) % quotes.length) }
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const swipeStart = useRef<number | null>(null)
+  const sectionRef = useSectionReveal()
   const item = quotes[index]
-  return <section className="af-section af-testimonials" id="testimonials" onKeyDown={onKeys} tabIndex={0} aria-label="Carousel of Commun.dev community principles"><div className="af-container"><SectionHeading title="The kind of community we want to build" description="These are product principles, not customer testimonials or impact claims." /><div className="af-quote-wrap"><div className="af-quote-index">0{index + 1} / 0{quotes.length}<div><button type="button" aria-label="Previous principle" onClick={() => setIndex(value => (value + quotes.length - 1) % quotes.length)}>←</button><button type="button" aria-label="Next principle" onClick={() => setIndex(value => (value + 1) % quotes.length)}>→</button></div></div><div className="af-quote-content" aria-live="polite"><span className="af-quote-mark" aria-hidden="true">“</span><blockquote>{item.quote}</blockquote><div className="af-quote-person"><div className="af-portrait-placeholder" aria-hidden="true">C</div><div><b>{item.name}</b><span>{item.role}</span><small>Product principle</small></div></div></div></div><div className="af-proof-row">{[['Share', 'Ideas and questions'], ['Build', 'Projects in progress'], ['Learn', 'Resources and notes'], ['Connect', 'People with shared interests']].map(([label, value]) => <div key={label}><strong>{label}</strong><span>{value}</span><small>A way to take part</small></div>)}</div></div></section>
-}
+  const paused = hovered || focused
 
-function FAQ() {
+  useEffect(() => {
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setTimeout(() => {
+      setIndex(value => (value + 1) % quotes.length)
+    }, 7000)
+    return () => window.clearTimeout(timer)
+  }, [index, paused])
+
+  const showPrevious = () => setIndex(value => (value + quotes.length - 1) % quotes.length)
+  const showNext = () => setIndex(value => (value + 1) % quotes.length)
+
+  const onKeys = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      showNext()
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      showPrevious()
+    }
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      className={'af-section af-testimonials' + (paused ? ' is-paused' : '')}
+      id="testimonials"
+      onKeyDown={onKeys}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        const nextTarget = event.relatedTarget
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          setFocused(false)
+        }
+      }}
+      onTouchStart={(event) => {
+        swipeStart.current = event.touches[0]?.clientX ?? null
+      }}
+      onTouchEnd={(event) => {
+        const start = swipeStart.current
+        const end = event.changedTouches[0]?.clientX
+        swipeStart.current = null
+        if (start === null || end === undefined || Math.abs(start - end) < 48) return
+        if (start > end) showNext()
+        else showPrevious()
+      }}
+      tabIndex={0}
+      aria-label="Carousel of Commun.dev community principles. Use the arrow keys or controls to change slides."
+    >
+      <div className="af-container">
+        <SectionHeading
+          title="The kind of community we want to build"
+          description="These are product principles, not customer testimonials or impact claims."
+        />
+        <div className="af-quote-wrap">
+          <div className="af-quote-index">
+            <span className="af-quote-count">0{index + 1} / 0{quotes.length}</span>
+            <div className="af-quote-buttons">
+              <button type="button" aria-label="Previous principle" onClick={showPrevious}>←</button>
+              <button type="button" aria-label="Next principle" onClick={showNext}>→</button>
+            </div>
+            <div className="af-quote-dots" role="group" aria-label="Choose a community principle">
+              {quotes.map((quote, slideIndex) => (
+                <button
+                  key={quote.name}
+                  type="button"
+                  aria-label={'Show principle ' + (slideIndex + 1) + ': ' + quote.name}
+                  aria-pressed={index === slideIndex}
+                  className={index === slideIndex ? 'is-active' : ''}
+                  onClick={() => setIndex(slideIndex)}
+                />
+              ))}
+            </div>
+            <div className="af-quote-progress" aria-hidden="true"><span key={index} /></div>
+            <span className="af-quote-auto-label">{paused ? 'PAUSED' : 'AUTO / 7 SEC'}</span>
+          </div>
+          <div key={item.name} className="af-quote-content" aria-live={paused ? 'polite' : 'off'} aria-atomic="true">
+            <span className="af-quote-mark" aria-hidden="true">“</span>
+            <blockquote>{item.quote}</blockquote>
+            <div className="af-quote-person">
+              <div className="af-portrait-placeholder" aria-hidden="true">C</div>
+              <div>
+                <b>{item.name}</b>
+                <span>{item.role}</span>
+                <small>Product principle</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="af-proof-row">
+          {[
+            ['Share', 'Ideas and questions'],
+            ['Build', 'Projects in progress'],
+            ['Learn', 'Resources and notes'],
+            ['Connect', 'People with shared interests'],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <strong>{label}</strong>
+              <span>{value}</span>
+              <small>A way to take part</small>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}function FAQ() {
   const [open, setOpen] = useState<number | null>(0)
   return <section className="af-section af-faq" id="faq"><div className="af-container af-faq-layout"><div className="af-faq-intro"><SectionHeading title="Frequently asked questions" description="Can’t find what you’re looking for? Join a discussion and ask the community." /><ButtonLink href="/discussions" variant="line">Browse discussions</ButtonLink></div><div className="af-faq-list">{faqs.map(([question, answer], index) => <article className={`af-faq-item${open === index ? ' is-open' : ''}`} key={question}><h3><button type="button" aria-expanded={open === index} aria-controls={`faq-answer-${index}`} id={`faq-question-${index}`} onClick={() => setOpen(open === index ? null : index)}>{question}<span aria-hidden="true">{open === index ? '−' : '+'}</span></button></h3><div id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-question-${index}`} hidden={open !== index}><p>{answer}</p></div></article>)}</div></div></section>
 }
