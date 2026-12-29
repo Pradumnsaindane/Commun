@@ -9,8 +9,8 @@ import { createSocialPost } from '@/features/posts/api'
 
 type Result = { slug: string; degraded: boolean } | null
 
-export function SocialComposer({ authorName }: { authorName: string }) {
-  const [type, setType] = useState<SocialPostType>('POST')
+export function SocialComposer({ authorName, initialType = 'POST' }: { authorName: string; initialType?: SocialPostType }) {
+  const [type, setType] = useState<SocialPostType>(initialType)
   const [body, setBody] = useState('')
   const [language, setLanguage] = useState<HighlightLanguage>('typescript')
   const [linkUrl, setLinkUrl] = useState('')

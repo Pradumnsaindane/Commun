@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import Image from 'next/image'
+import { BookOpen, Code2, FolderKanban, MessageSquare, UsersRound, type LucideIcon } from 'lucide-react'
+import { SocialComposer } from '@/components/publishing/social-composer'
+import { CreateProjectForm } from '@/components/projects/project-forms'
 import { Wordmark } from '@/components/social/wordmark'
 
 const sections = [
@@ -40,18 +43,87 @@ const quotes = [
 const metrics = [
   ['01', 'Share a question or idea'], ['02', 'Show a code example'], ['03', 'Start a project team'], ['04', 'Save a learning path'],
 ]
-const featureItems = [
-  ['Share what you are making', 'Publish a question, a short update, or a lesson learned. Keep the context with the work so people can follow along.', '01 / posts'],
-  ['Bring your code', 'Share a focused code sample with the explanation around it. Keep examples readable and remove private credentials.', '02 / snippets'],
-  ['Create a project team', 'Give an idea a home, describe the next step, and invite Commun members by username.', '03 / projects'],
-  ['Find your people', 'Explore developers, discussions, and projects by topic to find collaborators with shared interests.', '04 / community'],
-  ['Learn in public', 'Explore curated developer topics and keep useful learning resources close to the things you build.', '05 / learning'],
-]
+
+
 const insightSets = {
   Posts: [40, 57, 48, 74, 61, 88, 72, 93, 81, 100, 68, 86],
   Projects: [72, 68, 76, 58, 63, 50, 59, 43, 49, 38, 44, 34],
   Learning: [30, 42, 37, 54, 50, 67, 60, 75, 59, 82, 71, 64],
 } as const
+
+type WorkbenchFeature = {
+  id: string
+  number: string
+  title: string
+  description: string
+  icon: LucideIcon
+}
+
+const workbenchFeatures: WorkbenchFeature[] = [
+  {
+    id: 'posts',
+    number: '01 / posts',
+    title: 'Share what you are making',
+    description: 'Publish a question, a short update, or a lesson learned. Keep the context with the work so people can follow along.',
+    icon: MessageSquare,
+  },
+  {
+    id: 'snippets',
+    number: '02 / snippets',
+    title: 'Bring your code',
+    description: 'Share a focused code sample with the explanation around it. Keep examples readable and remove private credentials.',
+    icon: Code2,
+  },
+  {
+    id: 'projects',
+    number: '03 / projects',
+    title: 'Create a project team',
+    description: 'Give an idea a home, describe the next step, and invite Commun members by username.',
+    icon: FolderKanban,
+  },
+  {
+    id: 'community',
+    number: '04 / community',
+    title: 'Find your people',
+    description: 'Explore developers, discussions, and projects by topic to find collaborators with shared interests.',
+    icon: UsersRound,
+  },
+  {
+    id: 'learning',
+    number: '05 / learning',
+    title: 'Learn in public',
+    description: 'Explore curated developer topics and keep useful learning resources close to the things you build.',
+    icon: BookOpen,
+  },
+]
+
+const workbenchExamples = [
+  {
+    file: 'share-post.ts',
+    language: 'TYPESCRIPT',
+    code: 'import { createSocialPost } from "@/features/posts/api"\n\nawait createSocialPost({\n  type: "POST",\n  title: "What are you building this week?",\n  body: "Share a question, a short update, or a lesson learned.",\n})',
+  },
+  {
+    file: 'share-snippet.ts',
+    language: 'TYPESCRIPT',
+    code: 'import { createSocialPost } from "@/features/posts/api"\n\nconst snippet = [\n  "export async function retry<T>(",\n  "  operation: () => Promise<T>,",\n  "  attempts = 3,",\n  "): Promise<T> {",\n  "  for (let count = 0; count < attempts; count += 1) {",\n  "    try { return await operation() }",\n  "    catch (error) { if (count === attempts - 1) throw error }",\n  "  }",\n  "  throw new Error(''Retry limit reached'')",\n  "}",\n].join("\\n")\n\nawait createSocialPost({\n  type: "SNIPPET",\n  title: "A small retry helper",\n  language: "typescript",\n  body: snippet,\n})',
+  },
+  {
+    file: 'create-project.ts',
+    language: 'TYPESCRIPT',
+    code: 'const response = await fetch("/api/projects", {\n  method: "POST",\n  headers: { "content-type": "application/json" },\n  body: JSON.stringify({\n    title: "Tiny Search",\n    summary: "A fast, friendly search tool",\n    description: "A small project built in the open.",\n    visibility: "PUBLIC",\n    status: "BUILDING",\n  }),\n})\n\nif (!response.ok) {\n  throw new Error("Project could not be created.")\n}\n\nconst { project } = await response.json()',
+  },
+  {
+    file: 'find-developers.ts',
+    language: 'TYPESCRIPT',
+    code: 'import { searchCommun } from "@/features/search/api"\n\nconst results = await searchCommun({\n  q: "backend",\n  type: "developers",\n  page: 1,\n  limit: 12,\n})\n\nconst developers = results.developers.items',
+  },
+  {
+    file: 'learning-feed.ts',
+    language: 'TYPESCRIPT',
+    code: 'const response = await fetch("/api/v1/news?limit=8")\n\nif (!response.ok) {\n  throw new Error("Could not load the learning feed.")\n}\n\nconst { items, lastSynchronizedAt } = await response.json()\n\nfor (const article of items) {\n  console.log(article.title, article.source)\n}',
+  },
+] as const
 
 const toolMarks = [
   { name: 'GitHub', src: '/brand-marks/github.svg', use: 'Code & open source' },
@@ -218,11 +290,267 @@ function HowItWorks() {
 }
 
 function Features() {
-  return <section className="af-section af-features" id="features"><div className="af-container"><SectionHeading title="A community built around the work" description="Share what you are learning, meet people through their projects, and keep growing together." /><div className="af-feature-grid">{featureItems.map(([title, description, id], index) => <article className={`af-feature af-feature--${index + 1}`} key={title}><span className="af-feature-id">{id}</span><FeatureGlyph variant={index} /><h3>{title}</h3><p>{description}</p>{index === 0 && <div className="af-orchestration-lines" aria-hidden="true"><span>Question</span><i /><span>Context</span><i /><span>Conversation</span></div>}{index === 2 && <div className="af-memory-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}{index === 4 && <div className="af-workflow-dots" aria-hidden="true"><i /><i /><i /><i /><i /></div>}</article>)}</div></div></section>
-}
+  const [activeFeature, setActiveFeature] = useState(1)
+  const [code, setCode] = useState<string>(workbenchExamples[1].code)
+  const [copied, setCopied] = useState(false)
+  const [actionOpen, setActionOpen] = useState(false)
+  const [learningTrack, setLearningTrack] = useState('Backend')
 
-function FeatureGlyph({ variant }: { variant: number }) {
-  return <div className={`af-feature-glyph glyph-${variant}`} aria-hidden="true"><span>{['post / reply', 'code { }', 'project[]', 'people × n', 'learn → share'][variant]}</span><i /><i /><i /></div>
+  const feature = workbenchFeatures[activeFeature]
+  const example = workbenchExamples[activeFeature]
+  const lineCount = code.split('\n').length
+
+  function selectFeature(index: number) {
+    setActiveFeature(index)
+    setCode(workbenchExamples[index].code)
+    setCopied(false)
+    setActionOpen(false)
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  function resetCode() {
+    setCode(workbenchExamples[activeFeature].code)
+    setCopied(false)
+  }
+
+  return (
+    <section className="af-section af-features" id="features">
+      <div className="af-features-gridwash" aria-hidden="true" />
+      <div className="af-container">
+        <div className="af-features-intro">
+          <div>
+            <span className="af-kicker">COMMUN.DEV / THE COMMUNITY WORKSPACE</span>
+            <h2>Good work gets better<br /><em>when it is shared.</em></h2>
+          </div>
+          <p>
+            Five practical ways to move from a rough idea to useful work with other developers.
+            Choose a workflow and explore the real tools behind it.
+          </p>
+        </div>
+
+        <div className="af-workbench">
+          <aside className="af-workbench-rail" aria-label="Community workspace features">
+            <div className="af-workbench-rail-head">
+              <span className="af-workbench-brandmark">C</span>
+              <div><b>COMMUN</b><small>WORKSPACE / 01</small></div>
+            </div>
+            <p className="af-workbench-rail-label">YOUR WORKFLOWS</p>
+            <div className="af-workbench-feature-list" role="tablist" aria-label="Choose a Commun workflow" aria-orientation="vertical">
+              {workbenchFeatures.map((item, index) => {
+                const Icon = item.icon
+                const selected = activeFeature === index
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={'workbench-tab-' + item.id}
+                    aria-selected={selected}
+                    aria-controls="workbench-panel"
+                    tabIndex={selected ? 0 : -1}
+                    className={'af-workbench-feature' + (selected ? ' is-active' : '')}
+                    onClick={() => selectFeature(index)}
+                  >
+                    <span className="af-workbench-feature-top">
+                      <span className="af-workbench-feature-number">{item.number}</span>
+                      <Icon aria-hidden="true" />
+                    </span>
+                    <strong>{item.title}</strong>
+                    <span className="af-workbench-feature-description">{item.description}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="af-workbench-rail-foot">
+              <span className="af-status-led" />
+              <span>COMMUNITY / OPEN</span>
+            </div>
+          </aside>
+
+          <div className="af-workbench-app" id="workbench-panel" role="tabpanel" aria-labelledby={'workbench-tab-' + feature.id}>
+            <header className="af-workbench-appbar">
+              <div className="af-workbench-breadcrumb"><span>commun.dev</span><b>/</b><strong>{feature.id}</strong></div>
+              <div className="af-workbench-appbar-status"><span className="af-status-led" /> WORKSPACE READY</div>
+            </header>
+
+            <div className="af-workbench-toolbar">
+              <div className="af-workbench-file">
+                <Code2 aria-hidden="true" />
+                <span>{example.file}</span>
+                <small>{example.language}</small>
+              </div>
+              <div className="af-workbench-tools">
+                <button type="button" onClick={resetCode} title="Restore the original example"><span aria-hidden="true">↺</span> Reset</button>
+                <button type="button" onClick={() => void copyCode()} className="af-workbench-copy" title="Copy code">
+                  <span aria-hidden="true">{copied ? '✓' : '⌘'}</span>
+                  {copied ? 'Copied' : 'Copy code'}
+                </button>
+              </div>
+            </div>
+
+            <div className="af-workbench-content">
+              <div className="af-code-pane">
+                <div className="af-code-pane-label">
+                  <span>EDITOR / {example.language}</span>
+                  <span>{lineCount} LINES</span>
+                </div>
+                <div className="af-code-input-wrap">
+                  <div className="af-code-gutter" aria-hidden="true">
+                    {Array.from({ length: Math.max(lineCount, 1) }, (_, index) => <span key={index}>{String(index + 1).padStart(2, '0')}</span>)}
+                  </div>
+                  <label className="af-sr-only" htmlFor="commun-workbench-code">Editable example code</label>
+                  <textarea
+                    id="commun-workbench-code"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    wrap="off"
+                    value={code}
+                    onChange={(event) => { setCode(event.target.value); setCopied(false) }}
+                    aria-describedby="workbench-code-note"
+                  />
+                </div>
+                <div className="af-code-pane-foot" id="workbench-code-note">
+                  <span>UTF-8</span><span>TypeScript · editable example</span>
+                </div>
+              </div>
+
+              <aside className="af-workbench-inspector" aria-label="Live workflow panel">
+                <div className="af-workbench-inspector-head">
+                  <span>LIVE WORKSPACE</span>
+                  <span><i /> READY</span>
+                </div>
+
+                {activeFeature === 0 && (
+                  <div className="af-workbench-widget">
+                    <span className="af-workbench-widget-kicker">COMMUNITY FEED / DRAFT</span>
+                    <div className="af-post-preview">
+                      <div className="af-post-preview-avatar">Y</div>
+                      <div><b>Your profile</b><small>@you · just now</small></div>
+                    </div>
+                    <h3>What are you building this week?</h3>
+                    <p>Share a question, a short update, or a lesson learned. Give people enough context to join in.</p>
+                    <div className="af-workbench-widget-meta"><span>POST</span><span>PUBLIC COMMUNITY</span></div>
+                    <Link href="/feed" className="af-workbench-widget-link">Open community feed <ArrowUpRight aria-hidden="true" /></Link>
+                  </div>
+                )}
+
+                {activeFeature === 1 && (
+                  <div className="af-workbench-widget">
+                    <span className="af-workbench-widget-kicker">SNIPPET / TYPESCRIPT</span>
+                    <div className="af-snippet-preview">
+                      <div><span /><span /><span /><b>retry.ts</b></div>
+                      <pre>{code.split('\n').slice(0, 10).join('\n') || '// Your code preview appears here'}</pre>
+                    </div>
+                    <div className="af-workbench-stats">
+                      <div><strong>{lineCount}</strong><span>LINES</span></div>
+                      <div><strong>{code.length}</strong><span>CHARACTERS</span></div>
+                    </div>
+                    <p className="af-workbench-note">Edit the example, copy it, or open the real publisher to share a snippet with the community.</p>
+                  </div>
+                )}
+
+                {activeFeature === 2 && (
+                  <div className="af-workbench-widget">
+                    <span className="af-workbench-widget-kicker">PROJECT / TINY SEARCH</span>
+                    <h3 className="af-project-preview-title">A small idea.<br />A shared build.</h3>
+                    <div className="af-project-stages">
+                      <div className="is-done"><i>✓</i><span>IDEA</span></div><b /><div className="is-current"><i>02</i><span>BUILDING</span></div><b /><div><i>03</i><span>SHIPPED</span></div>
+                    </div>
+                    <p className="af-workbench-note">Create a project page, add its next step, then invite members by their Commun username.</p>
+                    <Link href="/projects" className="af-workbench-widget-link">Browse project spaces <ArrowUpRight aria-hidden="true" /></Link>
+                  </div>
+                )}
+
+                {activeFeature === 3 && (
+                  <div className="af-workbench-widget">
+                    <span className="af-workbench-widget-kicker">DISCOVER / SEARCH</span>
+                    <h3>Find developers<br />by what they build.</h3>
+                    <form action="/search" method="get" className="af-workbench-search">
+                      <input type="hidden" name="type" value="developers" />
+                      <label className="af-sr-only" htmlFor="workbench-search">Search developers</label>
+                      <input id="workbench-search" name="q" type="search" required placeholder="Try “backend” or “DevOps”" />
+                      <button type="submit" aria-label="Search developers"><Search aria-hidden="true" /></button>
+                    </form>
+                    <div className="af-workbench-quicklinks"><Link href="/explore">Explore community ↗</Link><Link href="/discussions">Open discussions ↗</Link></div>
+                    <p className="af-workbench-note">Search opens Commun’s live index of developers, articles, discussions and topics.</p>
+                  </div>
+                )}
+
+                {activeFeature === 4 && (
+                  <div className="af-workbench-widget">
+                    <span className="af-workbench-widget-kicker">LEARNING / CURATED SIGNAL</span>
+                    <h3>Choose a topic<br />to follow further.</h3>
+                    <div className="af-learning-tracks" role="group" aria-label="Learning topic">
+                      {['Backend', 'DevOps', 'Cloud', 'AI & ML', 'System design'].map((track) => (
+                        <button type="button" key={track} onClick={() => setLearningTrack(track)} aria-pressed={learningTrack === track} className={learningTrack === track ? 'is-selected' : ''}>{track}</button>
+                      ))}
+                    </div>
+                    <p className="af-workbench-note">Explore current developer stories, then bring useful ideas back to your projects.</p>
+                    <div className="af-workbench-quicklinks">
+                      <Link href="/learning">Open learning feed ↗</Link>
+                      <Link href={'/search?type=articles&q=' + encodeURIComponent(learningTrack)}>Search {learningTrack} articles ↗</Link>
+                    </div>
+                  </div>
+                )}
+
+                <div className="af-workbench-inspector-foot">
+                  <span>COMMUN / {feature.number.split(' / ')[0]}</span>
+                  <span>STATE / {lineCount} LINES</span>
+                </div>
+              </aside>
+            </div>
+
+            <footer className="af-workbench-footer">
+              <div><span className="af-status-led" /> <span>{activeFeature <= 1 ? 'PUBLISHING WORKFLOW AVAILABLE' : activeFeature === 2 ? 'PROJECT CREATION AVAILABLE' : activeFeature === 3 ? 'LIVE COMMUNITY SEARCH' : 'LEARNING FEED AVAILABLE'}</span></div>
+              {activeFeature <= 2 ? (
+                <button type="button" onClick={() => setActionOpen((open) => !open)}>
+                  {actionOpen ? 'Close workflow' : activeFeature === 2 ? 'Create a project' : activeFeature === 1 ? 'Share a code snippet' : 'Write a post'}
+                  <ArrowUpRight aria-hidden="true" />
+                </button>
+              ) : activeFeature === 3 ? (
+                <Link href="/explore">Explore developers <ArrowUpRight aria-hidden="true" /></Link>
+              ) : (
+                <Link href="/learning">Open learning feed <ArrowUpRight aria-hidden="true" /></Link>
+              )}
+            </footer>
+          </div>
+        </div>
+
+        {actionOpen && activeFeature <= 2 && (
+          <div className="af-workbench-action" aria-live="polite">
+            <div className="af-workbench-action-head">
+              <div><span className="af-kicker">REAL COMMUN WORKFLOW</span><h3>{activeFeature === 2 ? 'Create a project space' : activeFeature === 1 ? 'Publish a code snippet' : 'Publish to the community'}</h3></div>
+              <button type="button" onClick={() => setActionOpen(false)} aria-label="Close workflow">×</button>
+            </div>
+            {activeFeature === 2 ? (
+              <CreateProjectForm />
+            ) : (
+              <SocialComposer
+                key={activeFeature}
+                authorName="your Commun profile"
+                initialType={activeFeature === 1 ? 'SNIPPET' : 'POST'}
+              />
+            )}
+          </div>
+        )}
+
+        <div className="af-workbench-disclaimer">
+          <span>REAL PRODUCT FLOWS / NOT A STATIC DEMO</span>
+          <span>Code examples map to the existing Commun API and client helpers. Editing here is local; submit through the publisher or project form to persist changes.</span>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function Integrations() {
