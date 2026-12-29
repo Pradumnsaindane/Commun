@@ -292,7 +292,7 @@ async function runProvider(
   }
 }
 
-export function getDeveloperNewsSourceStatus(env: NewsEnvironment = process.env): NewsSourceStatus[] {
+export function getDeveloperNewsSourceStatus(env: NewsEnvironment = process.env as unknown as NewsEnvironment): NewsSourceStatus[] {
   const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
   return [
     sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
@@ -313,7 +313,7 @@ export async function fetchExternalDeveloperNews(
   errors: string[]
   refreshedAt: string
 }> {
-  const env = options.env ?? process.env
+  const env: NewsEnvironment = options.env ?? (process.env as unknown as NewsEnvironment)
   const fetcher = options.fetcher ?? globalThis.fetch
   const errors: string[] = []
   const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
