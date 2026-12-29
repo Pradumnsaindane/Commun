@@ -106,7 +106,7 @@ const workbenchExamples = [
   {
     file: 'share-snippet.ts',
     language: 'TYPESCRIPT',
-    code: 'import { createSocialPost } from "@/features/posts/api"\n\nconst snippet = [\n  "export async function retry<T>(",\n  "  operation: () => Promise<T>,",\n  "  attempts = 3,",\n  "): Promise<T> {",\n  "  for (let count = 0; count < attempts; count += 1) {",\n  "    try { return await operation() }",\n  "    catch (error) { if (count === attempts - 1) throw error }",\n  "  }",\n  "  throw new Error(\'Retry limit reached\')",\n  "}",\n].join("\\n")\n\nawait createSocialPost({\n  type: "SNIPPET",\n  title: "A small retry helper",\n  language: "typescript",\n  body: snippet,\n})',
+    code: 'import { createSocialPost } from "@/features/posts/api"\n\nconst snippet = [\n  "export async function retry<T>(",\n  "  operation: () => Promise<T>,",\n  "  attempts = 3,",\n  "): Promise<T> {",\n  "  for (let count = 0; count < attempts; count += 1) {",\n  "    try { return await operation() }",\n  "    catch (error) { if (count === attempts - 1) throw error }",\n  "  }",\n  "  throw new Error(`Retry limit reached`)",\n  "}",\n].join("\\n")\n\nawait createSocialPost({\n  type: "SNIPPET",\n  title: "A small retry helper",\n  language: "typescript",\n  body: snippet,\n})',
   },
   {
     file: 'create-project.ts',
