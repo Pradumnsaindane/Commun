@@ -56,5 +56,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "latest",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.22.2"
   }
 }

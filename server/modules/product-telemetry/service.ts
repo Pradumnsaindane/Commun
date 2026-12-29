@@ -59,7 +59,6 @@ export async function submitFeedback(request: Request) {
   const limit = await enforceRateLimit(requestKey(request, context.user.id), 'beta-feedback', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many feedback submissions. Try again shortly.')
   if (rateError) return rateError
-  if (!limit.available) return failure('Feedback is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) {
     return failure('Too many feedback submissions. Try again shortly.', 429, {
       headers: { 'Retry-After': String(limit.retryAfter) },
