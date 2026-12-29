@@ -57,7 +57,6 @@ export async function createCheckout(request: Request) {
   const limit = await enforceRateLimit(`checkout:${userId}`, 'billing-checkout', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many checkout attempts. Try again shortly.')
   if (rateError) return rateError
-  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many checkout attempts. Try again shortly.', 429)
 
   const stripe = getStripe()
@@ -143,7 +142,6 @@ export async function startConnect() {
   const limit = await enforceRateLimit(`connect:${context.user.id}`, 'billing-connect', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
   if (rateError) return rateError
-  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const stripe = getStripe()
@@ -194,7 +192,6 @@ export async function createBillingPortal() {
   const limit = await enforceRateLimit(`portal:${context.user.id}`, 'billing-portal', 5, '1 m')
   const rateError = rateLimitFailure(limit, 'Too many attempts. Try again shortly.')
   if (rateError) return rateError
-  if (!limit.available) return failure('Billing is temporarily unavailable. Please retry shortly.', 503)
   if (!limit.success) return failure('Too many attempts. Try again shortly.', 429)
 
   const stripe = getStripe()
