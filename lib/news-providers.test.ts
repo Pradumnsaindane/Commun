@@ -54,7 +54,7 @@ describe('developer source adapters', () => {
 
     expect(records).toHaveLength(1)
     expect(records[0]).toMatchObject({
-      sourceName: 'Example Engineering',
+      sourceName: 'daily.dev · Example Engineering',
       sourceDomain: 'example.dev',
       score: 25,
       imageUrl: 'https://example.dev/cover.png',

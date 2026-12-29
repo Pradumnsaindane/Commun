@@ -400,7 +400,7 @@ export async function getDeveloperNews({
 }> {
   const safePage = Math.max(1, Math.floor(page))
   const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)))
-  const term = sanitizeSearchTerm(search, 80).toLowerCase()
+  const term = sanitizeSearchTerm(search, 80)
   const searchable = isSearchableTerm(term)
   let storedItems: NewsItem[] = []
   let storedTotal = 0
@@ -468,7 +468,7 @@ export async function getDeveloperNews({
   }))
   const filteredLive = liveItems.filter((item) => {
     if (category && category !== 'All' && item.category !== category) return false
-    if (searchable && !item.title.toLowerCase().includes(term) && !item.summary.toLowerCase().includes(term)) return false
+    if (searchable && !item.title.toLowerCase().includes(term.toLowerCase()) && !item.summary.toLowerCase().includes(term.toLowerCase())) return false
     return true
   })
 
@@ -501,7 +501,7 @@ export async function getDeveloperNews({
 
   const filteredCache = memoryCache.items.filter((item) => {
     if (category && category !== 'All' && item.category !== category) return false
-    if (searchable && !item.title.toLowerCase().includes(term) && !item.summary.toLowerCase().includes(term)) return false
+    if (searchable && !item.title.toLowerCase().includes(term.toLowerCase()) && !item.summary.toLowerCase().includes(term.toLowerCase())) return false
     return true
   })
   const from = (safePage - 1) * safeLimit
