@@ -31,7 +31,7 @@ type NewsCore = {
 
 type JsonRecord = Record<string, unknown>
 type Fetcher = typeof fetch
-type NewsEnvironment = Pick<NodeJS.ProcessEnv, 'DAILY_DEV_API_TOKEN'>
+type NewsEnvironment = { DAILY_DEV_API_TOKEN?: string }
 type CachedRequestInit = RequestInit & { next?: { revalidate: number } }
 
 export const NEWS_REFRESH_SECONDS = {
