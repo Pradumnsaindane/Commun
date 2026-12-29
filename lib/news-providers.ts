@@ -31,6 +31,7 @@ type NewsCore = {
 
 type JsonRecord = Record<string, unknown>
 type Fetcher = typeof fetch
+type NewsEnvironment = Pick<NodeJS.ProcessEnv, 'DAILY_DEV_API_TOKEN'>
 type CachedRequestInit = RequestInit & { next?: { revalidate: number } }
 
 export const NEWS_REFRESH_SECONDS = {
@@ -171,7 +172,7 @@ export function mapDailyDevPosts(payload: unknown, core: NewsCore): ExternalNews
       title,
       summary,
       canonicalUrl: core.normalizeCanonicalUrl(url),
-      sourceName: asString(source?.name) ? 'daily.dev · ' + asString(source.name) : 'daily.dev',
+      sourceName: asString(source?.name) ? 'daily.dev · ' + asString(source?.name) : 'daily.dev',
       sourceDomain: domainOf(url, 'daily.dev'),
       publishedAt: safeDate(post.createdAt ?? post.publishedAt),
       category: core.categorizeNews(title, summary, tags),
@@ -291,7 +292,7 @@ async function runProvider(
   }
 }
 
-export function getDeveloperNewsSourceStatus(env: NodeJS.ProcessEnv = process.env): NewsSourceStatus[] {
+export function getDeveloperNewsSourceStatus(env: NewsEnvironment = process.env): NewsSourceStatus[] {
   const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
   return [
     sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
@@ -304,7 +305,7 @@ export function getDeveloperNewsSourceStatus(env: NodeJS.ProcessEnv = process.en
 
 export async function fetchExternalDeveloperNews(
   core: NewsCore,
-  options: { env?: NodeJS.ProcessEnv; fetcher?: Fetcher } = {}
+  options: { env?: NewsEnvironment; fetcher?: Fetcher } = {}
 ): Promise<{
   items: ExternalNewsRecord[]
   sourcesQueried: number
