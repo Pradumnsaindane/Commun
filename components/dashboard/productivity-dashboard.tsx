@@ -30,6 +30,7 @@ export interface ProductivityDashboardProps {
   newsSourceCount: number
   recentProjects: Array<{ id: string; title: string; status: string; visibility: string; updated_at: string }>
   projectCount: number
+  projectDataAvailable: boolean
 }
 
 export function ProductivityDashboard({
@@ -43,6 +44,7 @@ export function ProductivityDashboard({
   newsSourceCount,
   recentProjects,
   projectCount,
+  projectDataAvailable,
 }: ProductivityDashboardProps) {
   const [quickActionOpen, setQuickActionOpen] = useState(false)
   const displayName = profile.display_name || userEmail.split('@')[0]
@@ -84,10 +86,12 @@ export function ProductivityDashboard({
           </Card>
           <Card className="border-border bg-card p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
-              <div><p className="text-sm font-medium text-muted">Projects you own</p><p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">{projectCount}</p></div>
+              <div><p className="text-sm font-medium text-muted">Projects you own</p><p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">{projectDataAvailable ? projectCount : '—'}</p></div>
               <span className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-accent" aria-hidden="true">▣</span>
             </div>
-            {recentProjects.length > 0 ? (
+            {!projectDataAvailable ? (
+              <p className="mt-4 border-t border-border/80 pt-4 text-sm leading-6 text-muted">Project records are unavailable. Check the Supabase connection and confirm that the Commun projects migration has been applied.</p>
+            ) : recentProjects.length > 0 ? (
               <ul className="mt-4 divide-y divide-border/70 border-t border-border/80">
                 {recentProjects.map((project) => (
                   <li key={project.id} className="flex items-center justify-between gap-3 py-3">

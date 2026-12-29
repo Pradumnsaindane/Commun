@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     { data: recentEvents },
     { count: unreadCount },
     { count: myPostsCount },
-    { data: recentProjects, count: projectCount },
+    { data: recentProjects, count: projectCount, error: projectsError },
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -74,6 +74,7 @@ export default async function DashboardPage() {
       newsSourceCount={developerNews.sources.filter((source) => source.configured).length}
       recentProjects={recentProjects ?? []}
       projectCount={projectCount ?? 0}
+      projectDataAvailable={!projectsError}
     />
   )
 }
