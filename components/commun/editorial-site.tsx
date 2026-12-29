@@ -208,15 +208,152 @@ function Community() {
 
 export function CommunClassicHome() {
   const [active, setActive] = useState('work')
+  const rootRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const targets = sections.map(([id]) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
-    const observer = new IntersectionObserver(entries => { const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]; if (visible) setActive(visible.target.id) }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, .1, .35, .6] })
+    const root = rootRef.current
+    if (!root) return
+
+    const targets = sections.map(([id]) => root.querySelector<HTMLElement>(`#${id}`)).filter(Boolean) as HTMLElement[]
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+      if (visible) setActive(visible.target.id)
+    }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, .1, .35, .6] })
     targets.forEach(target => observer.observe(target))
+
     return () => observer.disconnect()
   }, [])
-  return <div className="commun-classic af-site"><div className="af-frame"><div className="af-rail af-rail--left" aria-hidden="true" /><div className="af-frame-rule" /><SectionRail active={active} /><div className="af-frame-rule" /><main className="af-main"><div className="af-container"><Header /></div><section className="af-hero"><div className="af-container af-hero-grid"><div className="af-hero-copy"><p className="af-announcement">COMMUN.DEV — A place to build in public</p><h1>Make something.<br />Learn out loud.</h1><p className="af-hero-lede">Share what you are building, find people who care about the work, and learn together as you go.</p><div className="af-hero-actions"><ButtonLink href="/explore">Explore the community</ButtonLink><ButtonLink href="/projects" variant="line">Start a project</ButtonLink></div><p className="af-hero-note">A developer community for ideas, code, projects, and learning.</p></div><div className="af-robot-wrap"><HalftoneRobot /><span className="af-robot-caption">PLATE 01 / COMMUNITY STUDY</span></div></div></section><div className="af-hero-rule" />
-      <ProductPreview /><HowItWorks /><Features /><Integrations /><Capabilities /><Insights /><Pricing /><Testimonials /><FAQ /><Community /><div className="af-container"><Footer /></div>
-    </main><div className="af-frame-rule" /><div className="af-rail af-rail--right" aria-hidden="true" /></div></div>
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion) return
+
+    let disposed = false
+    let cleanup: (() => void) | undefined
+
+    void import('gsap').then(async ({ gsap }) => {
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger')
+      if (disposed || !root.isConnected) return
+
+      gsap.registerPlugin(ScrollTrigger)
+      const ctx = gsap.context(() => {
+        const progress = root.querySelector<HTMLElement>('.af-site-progress > span')
+        if (progress) {
+          gsap.to(progress, {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.25 },
+          })
+        }
+
+        const heroCopy = root.querySelector<HTMLElement>('.af-hero-copy')
+        const heroArt = root.querySelector<HTMLElement>('.af-robot-wrap')
+        if (heroCopy) {
+          gsap.fromTo(heroCopy, { autoAlpha: 0, y: 34 }, {
+            autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out',
+            scrollTrigger: { trigger: heroCopy, start: 'top 88%', once: true },
+          })
+        }
+        if (heroArt) {
+          gsap.fromTo(heroArt, { autoAlpha: 0, y: 48, scale: .94, rotate: -2 }, {
+            autoAlpha: 1, y: 0, scale: 1, rotate: 0, duration: 1.15, delay: .12, ease: 'power3.out',
+            scrollTrigger: { trigger: heroArt, start: 'top 88%', once: true },
+          })
+        }
+
+        const floaters = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-float]'))
+        floaters.forEach((element, index) => {
+          gsap.to(element, {
+            y: index % 2 === 0 ? -13 : 11,
+            rotate: index % 2 === 0 ? 2 : -2,
+            duration: 2.8 + index * .35,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+            delay: index * .16,
+          })
+        })
+
+        const revealTargets = root.querySelectorAll<HTMLElement>('[data-reveal]')
+        revealTargets.forEach((element) => {
+          gsap.fromTo(element, { autoAlpha: 0, y: 28 }, {
+            autoAlpha: 1, y: 0, duration: .72, ease: 'power2.out',
+            scrollTrigger: { trigger: element, start: 'top 88%', once: true },
+          })
+        })
+
+        const features = root.querySelectorAll<HTMLElement>('.af-feature')
+        features.forEach((element, index) => {
+          gsap.fromTo(element, { autoAlpha: 0, y: 24 }, {
+            autoAlpha: 1, y: 0, duration: .65, delay: (index % 3) * .08, ease: 'power2.out',
+            scrollTrigger: { trigger: element, start: 'top 90%', once: true },
+          })
+        })
+      }, root)
+
+      cleanup = () => ctx.revert()
+      ScrollTrigger.refresh()
+    }).catch(() => {
+      // Static content remains visible if the optional motion chunk fails to load.
+    })
+
+    return () => {
+      disposed = true
+      cleanup?.()
+    }
+  }, [])
+
+  return <div ref={rootRef} className="commun-classic af-site">
+    <div className="af-site-progress" aria-hidden="true"><span /></div>
+    <div className="af-frame">
+      <div className="af-rail af-rail--left" aria-hidden="true" />
+      <div className="af-frame-rule" />
+      <SectionRail active={active} />
+      <div className="af-frame-rule" />
+      <main className="af-main">
+        <div className="af-container"><Header /></div>
+        <section className="af-hero" id="top">
+          <div className="af-container af-hero-grid">
+            <div className="af-hero-copy">
+              <p className="af-announcement">COMMUN.DEV — A place to build in public</p>
+              <h1>Make something.<br />Learn out loud.</h1>
+              <p className="af-hero-lede">Share what you are building, find people who care about the work, and learn together as you go.</p>
+              <div className="af-hero-actions">
+                <ButtonLink href="/explore">Explore the community</ButtonLink>
+                <ButtonLink href="/projects" variant="line">Start a project</ButtonLink>
+              </div>
+              <p className="af-hero-note">A developer community for ideas, code, projects, and learning.</p>
+              <div className="af-hero-scroll-cue" aria-hidden="true"><i /> SCROLL TO EXPLORE</div>
+            </div>
+            <div className="af-robot-wrap">
+              <HalftoneRobot />
+              <span className="af-robot-caption">PLATE 01 / COMMUNITY STUDY</span>
+              <span className="af-float-chip af-float-chip--one" data-float>01 / Share your work</span>
+              <span className="af-float-chip af-float-chip--two" data-float>02 / Find collaborators</span>
+              <span className="af-float-chip af-float-chip--three" data-float>03 / Learn together</span>
+            </div>
+          </div>
+        </section>
+        <div className="af-hero-rule" />
+        <div data-reveal><ProductPreview /></div>
+        <div data-reveal><HowItWorks /></div>
+        <div data-reveal><Features /></div>
+        <div data-reveal><Integrations /></div>
+        <div data-reveal><Capabilities /></div>
+        <div data-reveal><Insights /></div>
+        <div data-reveal><Pricing /></div>
+        <div data-reveal><Testimonials /></div>
+        <div data-reveal><FAQ /></div>
+        <div data-reveal><Community /></div>
+        <div className="af-container"><Footer /></div>
+      </main>
+      <div className="af-frame-rule" />
+      <div className="af-rail af-rail--right" aria-hidden="true" />
+    </div>
+  </div>
 }
 
 const principles = [
