@@ -34,6 +34,7 @@ export type FeedItem = {
   topics: { id: string; name: string }[]
   likeCount: number
   commentCount: number
+  engagementAvailable?: boolean
   liked: boolean
   saved: boolean
   isOwn: boolean
@@ -156,11 +157,6 @@ export async function fetchFeedPage(
   for (const link of (linksResult.data ?? []) as { post_id: string; topic_id: string }[]) {
     linksByPost.set(link.post_id, [...(linksByPost.get(link.post_id) ?? []), link.topic_id])
   }
-  const tally = (rowsValue: unknown) => {
-    const map = new Map<string, number>()
-    for (const row of (rowsValue ?? []) as { post_id: string }[]) map.set(row.post_id, (map.get(row.post_id) ?? 0) + 1)
-    return map
-  }
   const engagementCounts = new Map(
     ((engagementResult.data ?? []) as { post_id: string; like_count: number | string; comment_count: number | string }[])
       .map((row) => [row.post_id, {
@@ -190,6 +186,7 @@ export async function fetchFeedPage(
       topics: (linksByPost.get(row.id) ?? []).map((topicId) => topicMap.get(topicId)).filter(Boolean) as { id: string; name: string }[],
       likeCount: engagementCounts.get(row.id)?.likes ?? 0,
       commentCount: engagementCounts.get(row.id)?.comments ?? 0,
+      engagementAvailable: !engagementResult.error,
       liked: myLikes.has(row.id),
       saved: mySaves.has(row.id),
       isOwn: Boolean(options.viewerId && row.author_id === options.viewerId),

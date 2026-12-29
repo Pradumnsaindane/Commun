@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { createAdminClient, requireAdmin } from '@/lib/admin'
 import { logServer } from '@/lib/logger'
 import { createClient } from '@/lib/supabase/server'
@@ -5,13 +6,10 @@ import { getDeveloperNews, ingestDeveloperNews, parseNewsQuery } from '@/lib/new
 import { failure, success } from '@/server/http/result'
 
 export async function getNews(request: Request) {
-  // One validated query shape is shared with the RSC page. Invalid values are
-  // clamped to safe defaults and search terms are sanitised in getDeveloperNews
-  // before they can reach a PostgREST filter.
   const parsed = parseNewsQuery(Object.fromEntries(new URL(request.url).searchParams))
-
+  const supabase = await createClient().catch(() => undefined)
   const result = await getDeveloperNews({
-    supabase: await createClient(),
+    supabase,
     category: parsed.category,
     search: parsed.q || undefined,
     page: parsed.page,
@@ -20,13 +18,18 @@ export async function getNews(request: Request) {
   return success(result, 200, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' })
 }
 
+function isCronRequestAuthorized(header: string | null, secret: string | undefined): boolean {
+  if (!secret) return false
+  const expected = Buffer.from('Bearer ' + secret)
+  const provided = Buffer.from(header ?? '')
+  return provided.length === expected.length && timingSafeEqual(provided, expected)
+}
+
 export async function ingestNews(request: Request) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCronAuthorized =
-    typeof cronSecret === 'string' &&
-    cronSecret.length > 0 &&
-    authHeader === `Bearer ${cronSecret}`
+  const isCronAuthorized = isCronRequestAuthorized(
+    request.headers.get('authorization'),
+    process.env.CRON_SECRET
+  )
 
   if (!isCronAuthorized) {
     const { response } = await requireAdmin()
@@ -40,7 +43,12 @@ export async function ingestNews(request: Request) {
   }
 
   try {
-    const result = await ingestDeveloperNews(createAdminClient())
+    const admin = createAdminClient()
+    if (!admin) {
+      return failure('Developer news ingestion requires SUPABASE_SERVICE_ROLE_KEY to be configured on the server.', 503)
+    }
+
+    const result = await ingestDeveloperNews(admin)
     return result.success ? success(result) : failure('Developer news ingestion failed.', 500)
   } catch (error) {
     logServer('error', 'news.ingest.failed', {

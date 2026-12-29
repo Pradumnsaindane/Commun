@@ -1,0 +1,46 @@
+name: Developer news ingestion
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: developer-news-ingestion
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh publisher metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger the protected Supabase ingestion endpoint
+        env:
+          NEWS_INGESTION_URL: ${{ vars.NEWS_INGESTION_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${NEWS_INGESTION_URL}" || -z "${CRON_SECRET}" ]]; then
+            echo "News ingestion skipped: configure the NEWS_INGESTION_URL repository variable and CRON_SECRET repository secret."
+            echo "News ingestion skipped because NEWS_INGESTION_URL or CRON_SECRET is not configured." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          base_url="${NEWS_INGESTION_URL%/}"
+          curl \
+            --fail-with-body \
+            --silent \
+            --show-error \
+            --max-time 30 \
+            --retry 2 \
+            --retry-delay 2 \
+            --request POST \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --header 'Accept: application/json' \
+            "${base_url}/api/v1/news/ingest" \
+            | tee "$GITHUB_STEP_SUMMARY"

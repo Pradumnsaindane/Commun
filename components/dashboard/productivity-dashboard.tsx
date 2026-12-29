@@ -65,6 +65,8 @@ export interface ProductivityDashboardProps {
   }
   userEmail: string
   recentActivity: ActivityItem[]
+  recentActivityError: string | null
+  recentPostsError: string | null
   unreadNotificationsCount: number | null
   publishedPostsCount: number | null
   followersCount: number | null
@@ -78,6 +80,8 @@ export function ProductivityDashboard({
   profile,
   userEmail,
   recentActivity,
+  recentActivityError,
+  recentPostsError,
   unreadNotificationsCount,
   publishedPostsCount,
   followersCount,
@@ -87,6 +91,7 @@ export function ProductivityDashboard({
   recentNews,
 }: ProductivityDashboardProps) {
   const displayName = profile.display_name || userEmail.split('@')[0] || 'Developer'
+  const profileHref = profile.username ? '/profile/' + encodeURIComponent(profile.username) : '/explore'
   const greeting = (() => {
     const hour = new Date().getHours()
     return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
@@ -120,8 +125,8 @@ export function ProductivityDashboard({
           <p className="mt-1 text-sm text-muted">Counts come from your Supabase account records. A dash means the count could not be loaded.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Published posts" value={publishedPostsCount} description="Your writing and updates" href="/profile/me" />
-          <StatCard label="Followers" value={followersCount} description="People following your work" href="/profile/me" />
+          <StatCard label="Published posts" value={publishedPostsCount} description="Your writing and updates" href={profileHref} />
+          <StatCard label="Followers" value={followersCount} description="People following your work" href={profileHref} />
           <StatCard label="Following" value={followingCount} description="Developers in your network" href="/discover" />
           <StatCard label="Saved posts" value={savedPostsCount} description="Things to come back to" href="/saved" />
         </div>
@@ -154,10 +159,12 @@ export function ProductivityDashboard({
         <section aria-labelledby="recent-posts-heading">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <div><h2 id="recent-posts-heading" className="text-base font-semibold">Your recent posts</h2><p className="mt-1 text-sm text-muted">Published content from your Commun profile.</p></div>
-            <Link href="/profile/me" className="text-xs font-semibold text-accent hover:underline">View profile →</Link>
+            <Link href={profileHref} className="text-xs font-semibold text-accent hover:underline">View profile →</Link>
           </div>
           <Card className="border-border bg-card">
-            {recentPosts.length > 0 ? (
+            {recentPostsError ? (
+              <div role="status" className="px-5 py-9"><p className="text-sm font-medium text-foreground">Your posts could not be loaded.</p><p className="mt-1 text-sm text-muted">{recentPostsError}</p></div>
+            ) : recentPosts.length > 0 ? (
               <ol className="divide-y divide-border/80">
                 {recentPosts.map((post) => (
                   <li key={post.id} className="flex items-start gap-3 px-4 py-4 sm:px-5">
@@ -183,7 +190,9 @@ export function ProductivityDashboard({
         <section aria-labelledby="activity-heading">
           <div className="mb-3"><h2 id="activity-heading" className="text-base font-semibold">Recent activity</h2><p className="mt-1 text-sm text-muted">Events recorded for your account.</p></div>
           <Card className="border-border bg-card">
-            {recentActivity.length > 0 ? (
+            {recentActivityError ? (
+              <div role="status" className="px-5 py-9"><p className="text-sm font-medium text-foreground">Activity could not be loaded.</p><p className="mt-1 text-sm text-muted">{recentActivityError}</p></div>
+            ) : recentActivity.length > 0 ? (
               <ol className="divide-y divide-border/80">
                 {recentActivity.map((event) => (
                   <li key={event.id} className="flex gap-3 px-4 py-3.5">

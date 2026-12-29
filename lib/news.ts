@@ -448,7 +448,7 @@ export async function getDeveloperNews({
   if (storedQuerySucceeded && storeIsFresh) {
     const sources = getDeveloperNewsSourceStatus().map((source) => ({
       ...source,
-      fetched: storedItems.filter((item) => item.sourceName === source.label).length,
+      fetched: storedItems.filter((item) => item.sourceName === source.label || (source.id === 'dailydev' && item.sourceName.startsWith('daily.dev ·'))).length,
     }))
     return {
       items: storedItems,

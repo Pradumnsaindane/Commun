@@ -9,12 +9,7 @@ export const metadata: Metadata = {
 }
 
 export default async function LearningPage() {
-  let supabase = undefined
-  try {
-    supabase = await createClient()
-  } catch {
-    // External source reads remain available when Supabase has not been configured.
-  }
+  const supabase = await createClient().catch(() => undefined)
   const news = await getDeveloperNews({ supabase, limit: 50 })
   return (
     <CommunLearning

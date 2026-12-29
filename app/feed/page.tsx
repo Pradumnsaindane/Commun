@@ -37,7 +37,7 @@ export default async function FeedPage({
     <PageContainer
       eyebrow="Open Community"
       title="Feed"
-      description="Real posts and technical writing across Commun. Open for everyone to explore and publish."
+      description="Browse public posts and developer stories. Sign in to publish, follow developers, and take part in the community."
     >
       {user ? (
         <Link

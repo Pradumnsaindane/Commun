@@ -75,12 +75,14 @@ export default async function DashboardPage() {
       profile={safeProfile}
       userEmail={user.email ?? ''}
       recentActivity={activityResult.error ? [] : activityResult.data ?? []}
+      recentActivityError={activityResult.error ? 'Recent activity could not be loaded.' : null}
       unreadNotificationsCount={unreadResult.error ? null : unreadResult.count ?? 0}
       publishedPostsCount={publishedPostsResult.error ? null : publishedPostsResult.count ?? 0}
       followersCount={followersResult.error ? null : followersResult.count ?? 0}
       followingCount={followingResult.error ? null : followingResult.count ?? 0}
       savedPostsCount={savedPostsResult.error ? null : savedPostsResult.count ?? 0}
       recentPosts={recentPostsResult.error ? [] : recentPostsResult.data ?? []}
+      recentPostsError={recentPostsResult.error ? 'Your posts could not be loaded.' : null}
       recentNews={newsResult.items}
     />
   )
