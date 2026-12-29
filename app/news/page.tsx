@@ -25,7 +25,7 @@ export default async function NewsPage({
     }
   }
 
-  const { items, total, lastSynchronizedAt } = await getDeveloperNews({
+  const { items, total, lastSynchronizedAt, sources, sourceErrors, databaseStatus } = await getDeveloperNews({
     supabase,
     category: activeCategory,
     search: searchQuery,
@@ -67,7 +67,7 @@ export default async function NewsPage({
         <div className="flex items-center gap-3 text-xs text-muted">
           {lastSynchronizedAt && (
             <span className="font-mono text-[11px]">
-              Synced {new Date(lastSynchronizedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              Checked {new Date(lastSynchronizedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           <Link
@@ -254,34 +254,27 @@ export default async function NewsPage({
         {/* Sidebar: Curated Sources and Context */}
         <aside className="space-y-5">
           <Card className="p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Intelligence Policy</p>
-            <h3 className="mt-3 text-sm font-semibold">Verified Tech Feeds Only</h3>
+            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Source policy</p>
+            <h3 className="mt-3 text-sm font-semibold">Publisher previews, original articles</h3>
             <p className="mt-2 text-xs leading-5 text-muted">
-              Commun.dev ingests only verified technical blogs, engineering changelogs, and peer-reviewed discussion feeds.
-              We preserve original source attribution and direct all readers to primary author links.
+              Commun stores short metadata previews, source attribution, canonical links, and public engagement signals. Full articles remain on their original publishers. External stories are not treated as Commun member posts.
             </p>
+            <p className="mt-3 text-xs text-muted">Database: <strong className="text-foreground">{databaseStatus.replace('_', ' ')}</strong></p>
           </Card>
 
           <Card className="p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Integrated Sources</p>
+            <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Connected source status</p>
             <ul className="mt-3 divide-y divide-border/60 text-xs text-muted">
-              <li className="flex justify-between py-2">
-                <span>GitHub Engineering</span>
-                <span className="font-mono text-[11px] text-accent">RSS</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>DEV Community</span>
-                <span className="font-mono text-[11px] text-accent">REST API</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>Hacker News Top Stories</span>
-                <span className="font-mono text-[11px] text-accent">Firebase API</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>AWS & Cloud Blogs</span>
-                <span className="font-mono text-[11px] text-accent">RSS</span>
-              </li>
+              {sources.map((source) => (
+                <li key={source.id} className="flex items-start justify-between gap-3 py-2">
+                  <span>{source.label}</span>
+                  <span className="text-right font-mono text-[10px] text-accent">
+                    {source.error ? 'Temporarily unavailable' : source.configured ? (source.queried ? source.fetched + ' items' : 'Ready') : 'Token required'}
+                  </span>
+                </li>
+              ))}
             </ul>
+            {sourceErrors.length > 0 && <p className="mt-3 text-[11px] leading-5 text-muted">One or more sources did not respond. Other sources continue to load independently.</p>}
           </Card>
 
           <Card className="p-5">

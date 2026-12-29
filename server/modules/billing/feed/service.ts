@@ -12,7 +12,7 @@ export async function getFeed(request: Request) {
   const cursor = decodeCursor(url.searchParams.get('cursor'))
   const limit = clampFeedLimit(Number(url.searchParams.get('limit')))
 
-  const page = await fetchFeedPage(supabase, { tab, viewerId: user.id, cursor, limit })
+  const page = await fetchFeedPage(supabase, { tab, viewerId: user?.id ?? null, cursor, limit })
   if (page.error) return failure(page.error, 500)
 
   return success(

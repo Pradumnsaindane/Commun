@@ -413,7 +413,7 @@ export async function getDeveloperNews({
   databaseStatus: 'connected' | 'unavailable' | 'not_configured'
 }> {
   const term = sanitizeSearchTerm(search, 80)
-  const safePage = Math.min(100, Math.max(1, Math.floor(Number.isFinite(page) ? page : 1)))
+  const safePage = Math.min(50, Math.max(1, Math.floor(Number.isFinite(page) ? page : 1)))
   const safeLimit = Math.min(50, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 20)))
   const from = (safePage - 1) * safeLimit
   const live = await fetchNewsFromSources()
@@ -436,9 +436,10 @@ export async function getDeveloperNews({
       const orFilter = orIlikeFilter(['title', 'summary'], term)
       if (orFilter) query = query.or(orFilter)
 
-      // A bounded recent window keeps the public feed inexpensive. Exact count
-      // still lets pagination report older persisted records beyond this window.
-      const { data, count, error } = await query.limit(500)
+      // Load the prefix through the requested page so sorting with live provider
+      // items does not create empty pages. Both page and limit are bounded.
+      const rowWindow = Math.min(2_500, from + safeLimit)
+      const { data, count, error } = await query.limit(rowWindow)
       if (error) {
         databaseStatus = 'unavailable'
         sourceErrors.push('Supabase news storage is temporarily unavailable; showing live provider results.')
@@ -500,7 +501,7 @@ export async function getDeveloperNews({
     total,
     page: safePage,
     limit: safeLimit,
-    lastSynchronizedAt: lastStoredSync ?? live.items[0]?.publishedAt ?? checkedAt,
+    lastSynchronizedAt: lastStoredSync ?? checkedAt,
     sources: live.sources,
     sourceErrors,
     databaseStatus,

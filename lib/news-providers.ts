@@ -316,7 +316,7 @@ export async function fetchExternalDeveloperNews(
   const [devToItems, githubItems, hackerNewsItems, stackOverflowItems, dailyDevItems] = await Promise.all([
     runProvider(sources[0], errors, async () => {
       const response = await fetcher(
-        'https://dev.to/api/articles/latest?per_page=20',
+        'https://dev.to/api/articles?per_page=20&state=fresh',
         requestInit(NEWS_REFRESH_SECONDS.devTo, { 'User-Agent': 'Commun.dev-Intelligence/1.0', Accept: 'application/json' })
       )
       if (!response.ok) throw new Error('DEV Community request failed')
