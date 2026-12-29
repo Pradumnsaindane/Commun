@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { QuickActionsModal } from '@/components/workspace/quick-actions-modal'
+import type { FeedItem } from '@/lib/feed'
+import type { NewsItem } from '@/lib/news'
+import { FeedCard } from '@/components/feed/feed-card'
 
 export interface ProductivityDashboardProps {
   profile: {
@@ -22,6 +25,9 @@ export interface ProductivityDashboardProps {
   }>
   unreadNotificationsCount: number
   myArticlesCount: number
+  networkPosts: FeedItem[]
+  developerNews: NewsItem[]
+  newsSourceCount: number
 }
 
 export function ProductivityDashboard({
@@ -30,6 +36,9 @@ export function ProductivityDashboard({
   recentActivity,
   unreadNotificationsCount,
   myArticlesCount,
+  networkPosts,
+  developerNews,
+  newsSourceCount,
 }: ProductivityDashboardProps) {
   const [quickActionOpen, setQuickActionOpen] = useState(false)
   const displayName = profile.display_name || userEmail.split('@')[0]
@@ -102,6 +111,58 @@ export function ProductivityDashboard({
           <div className="mt-4 flex items-center justify-between rounded-lg border border-border/80 bg-surface/70 px-4 py-3 text-sm"><span className="text-muted">Unread notifications</span><strong className="font-semibold tabular-nums">{unreadNotificationsCount}</strong></div>
         </section>
       </div>
+
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]" aria-label="Your developer network and external news">
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[.16em] text-accent">Your network</p>
+              <h2 className="mt-1 text-lg font-semibold">Latest from people you follow</h2>
+            </div>
+            <Link href="/feed?tab=following" className="shrink-0 text-xs font-semibold text-accent hover:underline">Open feed →</Link>
+          </div>
+          {networkPosts.length > 0 ? (
+            <div className="space-y-3">
+              {networkPosts.map((post) => <FeedCard key={post.id} item={post} canInteract />)}
+            </div>
+          ) : (
+            <Card className="border-dashed border-border bg-surface/50 p-5">
+              <p className="text-sm font-medium">Your network is getting started.</p>
+              <p className="mt-1 text-xs leading-5 text-muted">Follow developers to bring their posts into this space, or browse the public latest feed.</p>
+              <Link href="/discover" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Find developers →</Link>
+            </Card>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[.16em] text-accent">Developer signal</p>
+              <h2 className="mt-1 text-lg font-semibold">From across the community</h2>
+            </div>
+            <Link href="/news" className="shrink-0 text-xs font-semibold text-accent hover:underline">All news →</Link>
+          </div>
+          <Card className="border-border bg-card p-4">
+            <p className="text-xs text-muted">{developerNews.length} recent stories · {newsSourceCount} configured public sources</p>
+            {developerNews.length > 0 ? (
+              <div className="mt-2 divide-y divide-border/70">
+                {developerNews.map((story) => (
+                  <article key={story.canonicalUrl} className="py-3 first:pt-2 last:pb-1">
+                    <p className="font-mono text-[9px] uppercase tracking-wider text-accent">{story.sourceName} · {story.sourceDomain}</p>
+                    <a href={story.canonicalUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block text-sm font-medium leading-5 text-foreground hover:text-accent">
+                      {story.title} <span aria-hidden="true">↗</span>
+                    </a>
+                    <time dateTime={story.publishedAt} className="mt-1 block text-[10px] text-muted">{new Date(story.publishedAt).toLocaleDateString()}</time>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm leading-6 text-muted">External sources are temporarily unavailable. Open Developer News to check source status and try again.</p>
+            )}
+          </Card>
+        </div>
+      </section>
 
       <QuickActionsModal isOpen={quickActionOpen} onClose={() => setQuickActionOpen(false)} />
     </div>

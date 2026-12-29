@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { ProductivityDashboard } from '@/components/dashboard/productivity-dashboard'
+import { fetchFeedPage } from '@/lib/feed'
+import { getDeveloperNews } from '@/lib/news'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -41,6 +43,11 @@ export default async function DashboardPage() {
       .eq('author_id', user.id),
   ])
 
+  const [networkFeed, developerNews] = await Promise.all([
+    fetchFeedPage(supabase, { tab: 'following', viewerId: user.id, limit: 4 }),
+    getDeveloperNews({ supabase, limit: 4 }),
+  ])
+
   const safeProfile = {
     display_name: profile?.display_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Team Member',
     username: profile?.username || user.user_metadata?.username || null,
@@ -55,6 +62,9 @@ export default async function DashboardPage() {
       recentActivity={recentEvents ?? []}
       unreadNotificationsCount={unreadCount ?? 0}
       myArticlesCount={myPostsCount ?? 0}
+      networkPosts={networkFeed.items}
+      developerNews={developerNews.items}
+      newsSourceCount={developerNews.sources.filter((source) => source.configured).length}
     />
   )
 }
