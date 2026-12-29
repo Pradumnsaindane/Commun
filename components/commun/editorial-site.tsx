@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import Image from 'next/image'
-import { BookOpen, Code2, FolderKanban, MessageSquare, UsersRound, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Code2, FolderKanban, MessageSquare, Search, UsersRound, type LucideIcon } from 'lucide-react'
 import { SocialComposer } from '@/components/publishing/social-composer'
 import { CreateProjectForm } from '@/components/projects/project-forms'
 import { Wordmark } from '@/components/social/wordmark'
@@ -106,7 +106,7 @@ const workbenchExamples = [
   {
     file: 'share-snippet.ts',
     language: 'TYPESCRIPT',
-    code: 'import { createSocialPost } from "@/features/posts/api"\n\nconst snippet = [\n  "export async function retry<T>(",\n  "  operation: () => Promise<T>,",\n  "  attempts = 3,",\n  "): Promise<T> {",\n  "  for (let count = 0; count < attempts; count += 1) {",\n  "    try { return await operation() }",\n  "    catch (error) { if (count === attempts - 1) throw error }",\n  "  }",\n  "  throw new Error(''Retry limit reached'')",\n  "}",\n].join("\\n")\n\nawait createSocialPost({\n  type: "SNIPPET",\n  title: "A small retry helper",\n  language: "typescript",\n  body: snippet,\n})',
+    code: 'import { createSocialPost } from "@/features/posts/api"\n\nconst snippet = [\n  "export async function retry<T>(",\n  "  operation: () => Promise<T>,",\n  "  attempts = 3,",\n  "): Promise<T> {",\n  "  for (let count = 0; count < attempts; count += 1) {",\n  "    try { return await operation() }",\n  "    catch (error) { if (count === attempts - 1) throw error }",\n  "  }",\n  "  throw new Error('Retry limit reached')",\n  "}",\n].join("\\n")\n\nawait createSocialPost({\n  type: "SNIPPET",\n  title: "A small retry helper",\n  language: "typescript",\n  body: snippet,\n})',
   },
   {
     file: 'create-project.ts',
@@ -123,7 +123,7 @@ const workbenchExamples = [
     language: 'TYPESCRIPT',
     code: 'const response = await fetch("/api/v1/news?limit=8")\n\nif (!response.ok) {\n  throw new Error("Could not load the learning feed.")\n}\n\nconst { items, lastSynchronizedAt } = await response.json()\n\nfor (const article of items) {\n  console.log(article.title, article.source)\n}',
   },
-] as const
+]
 
 const toolMarks = [
   { name: 'GitHub', src: '/brand-marks/github.svg', use: 'Code & open source' },

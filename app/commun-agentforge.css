@@ -1203,7 +1203,7 @@
   font-size: 6px;
 }
 
-.commun.classic .af-workbench-inspector-head > span:last-child i {
+.commun-classic .af-workbench-inspector-head > span:last-child i {
   width: 5px;
   height: 5px;
 }
@@ -1419,7 +1419,7 @@
   background: var(--color-code-rule);
 }
 
-.commun.classic .af-workbench-widget-link + .af-workbench-note {
+.commun-classic .af-workbench-widget-link + .af-workbench-note {
   margin-top: 12px !important;
 }
 
