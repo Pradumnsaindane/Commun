@@ -15,7 +15,6 @@ const protectedPaths = [
   '/notes',
   '/knowledge',
   '/analytics',
-  '/feed',
   '/profile/me',
   '/settings',
   '/saved',

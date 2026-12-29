@@ -34,6 +34,7 @@ export type FeedItem = {
   topics: { id: string; name: string }[]
   likeCount: number
   commentCount: number
+  engagementAvailable?: boolean
   liked: boolean
   saved: boolean
   isOwn: boolean
@@ -136,13 +137,11 @@ export async function fetchFeedPage(
 
   if (!ids.length) return { items: [], nextCursor: null, error: null }
 
-  const [authorsResult, linksResult, likesResult, savesResult, commentsResult, myLikesResult, mySavesResult] =
+  const [authorsResult, linksResult, engagementResult, myLikesResult, mySavesResult] =
     await Promise.all([
       supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', [...new Set(pageRows.map((row) => row.author_id))]),
       supabase.from('post_topics').select('post_id,topic_id').in('post_id', ids),
-      supabase.from('post_likes').select('post_id').in('post_id', ids),
-      supabase.from('post_saves').select('post_id').in('post_id', ids),
-      supabase.from('comments').select('post_id').in('post_id', ids).eq('is_removed', false),
+      supabase.rpc('get_post_engagement_counts', { p_post_ids: ids }),
       options.viewerId ? supabase.from('post_likes').select('post_id').eq('user_id', options.viewerId).in('post_id', ids) : Promise.resolve({ data: [] }),
       options.viewerId ? supabase.from('post_saves').select('post_id').eq('user_id', options.viewerId).in('post_id', ids) : Promise.resolve({ data: [] }),
     ])
@@ -158,13 +157,13 @@ export async function fetchFeedPage(
   for (const link of (linksResult.data ?? []) as { post_id: string; topic_id: string }[]) {
     linksByPost.set(link.post_id, [...(linksByPost.get(link.post_id) ?? []), link.topic_id])
   }
-  const tally = (rowsValue: unknown) => {
-    const map = new Map<string, number>()
-    for (const row of (rowsValue ?? []) as { post_id: string }[]) map.set(row.post_id, (map.get(row.post_id) ?? 0) + 1)
-    return map
-  }
-  const likeCounts = tally(likesResult.data)
-  const commentCounts = tally(commentsResult.data)
+  const engagementCounts = new Map(
+    ((engagementResult.data ?? []) as { post_id: string; like_count: number | string; comment_count: number | string }[])
+      .map((row) => [row.post_id, {
+        likes: Number(row.like_count) || 0,
+        comments: Number(row.comment_count) || 0,
+      }])
+  )
   const myLikes = new Set(((myLikesResult.data ?? []) as { post_id: string }[]).map((row) => row.post_id))
   const mySaves = new Set(((mySavesResult.data ?? []) as { post_id: string }[]).map((row) => row.post_id))
 
@@ -185,8 +184,9 @@ export async function fetchFeedPage(
         ? { id: author.id, username: author.username ?? null, displayName: author.display_name ?? author.username ?? 'Commun member', avatarUrl: author.avatar_url ?? null }
         : null,
       topics: (linksByPost.get(row.id) ?? []).map((topicId) => topicMap.get(topicId)).filter(Boolean) as { id: string; name: string }[],
-      likeCount: likeCounts.get(row.id) ?? 0,
-      commentCount: commentCounts.get(row.id) ?? 0,
+      likeCount: engagementCounts.get(row.id)?.likes ?? 0,
+      commentCount: engagementCounts.get(row.id)?.comments ?? 0,
+      engagementAvailable: !engagementResult.error,
       liked: myLikes.has(row.id),
       saved: mySaves.has(row.id),
       isOwn: Boolean(options.viewerId && row.author_id === options.viewerId),

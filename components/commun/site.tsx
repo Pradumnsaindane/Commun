@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Wordmark } from '@/components/social/wordmark'
 import type { NewsItem } from '@/lib/news'
+import type { NewsSourceStatus } from '@/lib/news-providers'
 
 const sections = [['people', 'Find your people'], ['share', 'Share what you know'], ['learn', 'Keep learning'], ['build', 'Build together']] as const
 
@@ -128,9 +129,143 @@ const learningPaths = [
   { title: 'Explore open source', note: 'Projects, tools, and the people improving them.', categories: ['Open Source', 'Developer Tools', 'Programming Languages'] },
 ]
 
-export function CommunLearning({ items, lastSynchronizedAt }: { items: NewsItem[]; lastSynchronizedAt: string | null }) {
-  const updated = lastSynchronizedAt ? `${new Date(lastSynchronizedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'Sources checked when this page loads'
-  return <div className="commun-site"><div className="cm-frame"><div className="cm-rail cm-rail--left" aria-hidden="true" /><div className="cm-rule" /><nav className="cm-section-rail" aria-label="Learning sections"><a href="#paths">Reading paths</a><a href="#sources">Sources</a></nav><div className="cm-rule" /><main className="cm-main"><div className="cm-container"><Header /></div><section className="cm-about-hero cm-container"><p className="cm-eyebrow"><span /> LEARN / READ / DISCUSS</p><h1>Learn from the<br />work in motion.</h1><p>Follow real engineering stories from technical publishers, then bring the ideas back to Commun for discussion.</p><div className="cm-learning-meta"><span>LIVE EXTERNAL READING</span><span>{updated}</span></div></section><section className="cm-section" id="paths"><div className="cm-container"><div className="cm-section-heading cm-learning-heading"><div><p className="cm-section-label">A FEW PLACES TO BEGIN</p><h2>Pick a thread.<br />Follow your curiosity.</h2></div><p>These are reading paths, not scored courses. Every story links to its original publisher; Commun does not track completion.</p></div><div className="cm-learning-paths">{learningPaths.map((path, index) => { const stories = items.filter((item) => path.categories.includes(item.category)).slice(0, 4); return <article className="cm-learning-path" key={path.title}><header><span>0{index + 1} / READING PATH</span><span>{stories.length} story{stories.length === 1 ? '' : 'ies'}</span></header><h3>{path.title}</h3><p>{path.note}</p>{stories.length ? <ul>{stories.map((item) => <li key={item.canonicalUrl}><a href={item.canonicalUrl} target="_blank" rel="noopener noreferrer"><span>{item.sourceName} · {item.category}</span><b>{item.title}</b><small>{item.summary || 'Open the original story.'}</small></a><Link href={`/discussions/new?title=${encodeURIComponent(`Thoughts on: ${item.title}`)}&content=${encodeURIComponent(`What did you learn from this story?\n\nSource: ${item.canonicalUrl}`)}`}>Discuss →</Link></li>)}</ul> : <div className="cm-learning-empty">No current stories in this path. Try the full developer news feed.</div>}</article> })}</div></div></section><section className="cm-section cm-section--paper" id="sources"><div className="cm-container cm-learn-layout"><div><p className="cm-section-label">WHERE THESE STORIES COME FROM</p><h2>Keep the source<br />in the conversation.</h2><p className="cm-section-copy">Commun pulls stories from DEV Community, GitHub Blog, and Hacker News. Headlines open the original page so you can read the full context.</p><Link className="cm-text-link" href="/news">Browse all developer news <span aria-hidden="true">→</span></Link></div><div className="cm-source-list"><div><span>01</span><p><b>DEV Community</b><small>Stories written by developers.</small></p><span>dev.to</span></div><div><span>02</span><p><b>GitHub Blog</b><small>Open source and developer tooling.</small></p><span>github.blog</span></div><div><span>03</span><p><b>Hacker News</b><small>Community links and discussion.</small></p><span>news.ycombinator.com</span></div></div></div></section><section className="cm-final-cta"><div className="cm-container"><p className="cm-section-label">LEARN IN THE OPEN</p><h2>Read something useful?<br />Bring it to the room.</h2><p>Share the link, ask a question, or explain what you tried after reading it.</p><div><Link className="cm-button cm-button--dark" href="/register">Join the conversation</Link><Link className="cm-button cm-button--line" href="/explore">Explore Commun</Link></div></div></section><div className="cm-container"><Footer /></div></main><div className="cm-rule" /><div className="cm-rail cm-rail--right" /></div></div>
+export function CommunLearning({
+  items,
+  lastSynchronizedAt,
+  sources = [],
+}: {
+  items: NewsItem[]
+  lastSynchronizedAt: string | null
+  sources?: NewsSourceStatus[]
+}) {
+  const checkedAt = lastSynchronizedAt
+    ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(lastSynchronizedAt)) + ' UTC'
+    : 'Waiting for a source response'
+
+  const sourceStatusText = (source: NewsSourceStatus) => {
+    if (!source.configured) return 'Optional integration · token required'
+    if (source.error) return 'Temporarily unavailable'
+    if (source.queried) return source.fetched + ' items received'
+    return 'Publisher cache · available'
+  }
+
+  const refreshLabel = (seconds: number) => {
+    if (seconds >= 3600) return Math.round(seconds / 3600) + 'h'
+    return Math.round(seconds / 60) + 'm'
+  }
+
+  return (
+    <div className="commun-site">
+      <div className="cm-frame">
+        <div className="cm-rail cm-rail--left" aria-hidden="true" />
+        <div className="cm-rule" />
+        <nav className="cm-section-rail" aria-label="Learning sections">
+          <a href="#paths">Reading paths</a>
+          <a href="#sources">Sources</a>
+        </nav>
+        <div className="cm-rule" />
+        <main className="cm-main">
+          <div className="cm-container"><Header /></div>
+          <section className="cm-about-hero cm-container">
+            <p className="cm-eyebrow"><span /> LEARN / READ / DISCUSS</p>
+            <h1>Learn from the<br />work in motion.</h1>
+            <p>Follow public engineering stories from developer publishers, then bring the ideas back to Commun for discussion.</p>
+            <div className="cm-learning-meta">
+              <span>EXTERNAL FEEDS / CACHED</span>
+              <span>Checked {checkedAt}</span>
+            </div>
+          </section>
+
+          <section className="cm-section" id="paths">
+            <div className="cm-container">
+              <div className="cm-section-heading cm-learning-heading">
+                <div>
+                  <p className="cm-section-label">A FEW PLACES TO BEGIN</p>
+                  <h2>Pick a thread.<br />Follow your curiosity.</h2>
+                </div>
+                <p>These are reading paths, not scored courses. Each story links to its original publisher; Commun keeps the source visible and does not claim authorship.</p>
+              </div>
+              <div className="cm-learning-paths">
+                {learningPaths.map((path, index) => {
+                  const stories = items.filter((item) => path.categories.includes(item.category)).slice(0, 4)
+                  return (
+                    <article className="cm-learning-path" key={path.title}>
+                      <header>
+                        <span>0{index + 1} / READING PATH</span>
+                        <span>{stories.length} {stories.length === 1 ? 'story' : 'stories'}</span>
+                      </header>
+                      <h3>{path.title}</h3>
+                      <p>{path.note}</p>
+                      {stories.length ? (
+                        <ul>
+                          {stories.map((item) => (
+                            <li key={item.canonicalUrl}>
+                              <a href={item.canonicalUrl} target="_blank" rel="noopener noreferrer nofollow">
+                                <span>{item.sourceName} · {item.category}</span>
+                                <b>{item.title}</b>
+                                <small>{item.summary || 'Open the original story.'}</small>
+                              </a>
+                              <Link href={'/discussions/new?title=' + encodeURIComponent('Thoughts on: ' + item.title) + '&content=' + encodeURIComponent('What did you learn from this story?\n\nSource: ' + item.canonicalUrl)}>
+                                Discuss →
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="cm-learning-empty">No current stories in this path. Try the full developer news feed.</div>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="cm-section cm-section--paper" id="sources">
+            <div className="cm-container cm-learn-layout">
+              <div>
+                <p className="cm-section-label">WHERE THESE STORIES COME FROM</p>
+                <h2>Keep the source<br />in the conversation.</h2>
+                <p className="cm-section-copy">Commun combines public article and discussion metadata from developer publishers. Story links open the publisher&apos;s original page; external content remains read-only.</p>
+                <Link className="cm-text-link" href="/news">Browse all developer news <span aria-hidden="true">→</span></Link>
+              </div>
+              <div className="cm-source-list">
+                {sources.map((source) => (
+                  <div key={source.id}>
+                    <span>{source.id.toUpperCase()}</span>
+                    <p>
+                      <b>{source.label}</b>
+                      <small>{sourceStatusText(source)}</small>
+                      <small>{source.protocol} · refresh window {refreshLabel(source.refreshEverySeconds)}</small>
+                    </p>
+                    <span>{source.configured ? (source.error ? 'PAUSED' : 'FEED') : 'OPTIONAL'}</span>
+                  </div>
+                ))}
+                {sources.length === 0 && (
+                  <div><span>—</span><p><b>Sources not available</b><small>Source status could not be loaded.</small></p><span>—</span></div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="cm-final-cta">
+            <div className="cm-container">
+              <p className="cm-section-label">LEARN IN THE OPEN</p>
+              <h2>Read something useful?<br />Bring it to the room.</h2>
+              <p>Share the link, ask a question, or explain what you tried after reading it.</p>
+              <div>
+                <Link className="cm-button cm-button--dark" href="/register">Join the conversation</Link>
+                <Link className="cm-button cm-button--line" href="/explore">Explore Commun</Link>
+              </div>
+            </div>
+          </section>
+          <div className="cm-container"><Footer /></div>
+        </main>
+        <div className="cm-rule" />
+        <div className="cm-rail cm-rail--right" aria-hidden="true" />
+      </div>
+    </div>
+  )
 }
 
 export function CommunNotFound() {

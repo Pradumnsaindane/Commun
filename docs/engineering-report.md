@@ -99,7 +99,7 @@ Phase D's required verification matrix, root-cause evidence, and the exact isola
 | Auth, data, RLS, Realtime | Reachable Supabase project, correct schema/policies, configured redirect allowlist and email templates |
 | Shared rate limiting across instances | Upstash/Vercel KV REST credentials (otherwise in-process fallback only) |
 | Memberships and payouts | Stripe secret key, webhook secret, monthly price id, webhook endpoint, Connect settings |
-| Scheduled news ingestion | `CRON_SECRET` and a cron/manual trigger |
+| Scheduled news ingestion | GitHub Actions workflow every 5 minutes after `NEWS_INGESTION_URL` and `CRON_SECRET` are configured |
 | Admin/moderation smoke tests | Accounts with matching `app_metadata.role` and `status` |
 | Canonical URLs | `NEXT_PUBLIC_SITE_URL` set per environment |
 
@@ -109,7 +109,7 @@ See `.env.example`, `docs/deployment.md`, `docs/private-beta-environment.md`, an
 
 - **Admin metadata changes and token revocation.** Changing a user's role/status in `app_metadata` may not take effect in an already-issued JWT until it expires or the user re-authenticates. Documented; forcing session revocation would require a broader auth design change.
 - **Session consistency and structured logging.** Services resolve auth once and return `ServiceResult` values, but direct `createClient()` calls remain inside repositories and a few helper integrations (`lib/news`, `lib/stripe`). Consolidating those is a future cleanup, not a boundary violation.
-- **Cron secret comparison.** The news-ingest route uses a strict string comparison rather than a constant-time one; the secret is high-entropy and sent over TLS, and the route also accepts an admin session.
+- **Cron secret comparison.** The news-ingest route compares the bearer token with Node's `timingSafeEqual`; the endpoint also accepts an authenticated admin session.
 - **Public news filtering/rate limits.** Query inputs are bounded, but category filtering and anonymous rate limiting are not yet enforced at this endpoint.
 - **Application-level request size limits.** Body reads are bounded in `server/http/response.ts` for layered routes; webhook and auxiliary routes rely on platform limits.
 
