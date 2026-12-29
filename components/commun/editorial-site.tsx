@@ -339,15 +339,15 @@ export function CommunClassicHome() {
         </section>
         <div className="af-hero-rule" />
         <div data-reveal><ProductPreview /></div>
-        <div id="work" data-reveal><HowItWorks /></div>
-        <div id="features" data-reveal><Features /></div>
-        <div id="integrations" data-reveal><Integrations /></div>
-        <div id="capabilities" data-reveal><Capabilities /></div>
-        <div id="insights" data-reveal><Insights /></div>
-        <div id="pricing" data-reveal><Pricing /></div>
-        <div id="testimonials" data-reveal><Testimonials /></div>
-        <div id="faq" data-reveal><FAQ /></div>
-        <div id="community" data-reveal><Community /></div>
+        <div data-reveal><HowItWorks /></div>
+        <div data-reveal><Features /></div>
+        <div data-reveal><Integrations /></div>
+        <div data-reveal><Capabilities /></div>
+        <div data-reveal><Insights /></div>
+        <div data-reveal><Pricing /></div>
+        <div data-reveal><Testimonials /></div>
+        <div data-reveal><FAQ /></div>
+        <div data-reveal><Community /></div>
         <div className="af-container"><Footer /></div>
       </main>
       <div className="af-frame-rule" />
