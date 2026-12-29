@@ -36,7 +36,7 @@ export type NewsCategory = (typeof NEWS_CATEGORIES)[number]
 export const newsQuerySchema = z.object({
   category: z.enum(['All', ...NEWS_CATEGORIES]).catch('All'),
   q: z.string().trim().max(120).catch(''),
-  page: z.coerce.number().int().min(1).catch(1),
+  page: z.coerce.number().int().min(1).max(50).catch(1),
   limit: z.coerce.number().int().min(1).max(50).catch(20),
 })
 
@@ -338,8 +338,10 @@ export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<Ing
   let skipped = 0
   let databaseError: string | null = null
 
-  if (items.length > 0) {
-    const records = items.map((item) => ({
+  const validItems = items.filter((item) => item.title.trim().length >= 3 && item.canonicalUrl.startsWith('https://'))
+
+  if (validItems.length > 0) {
+    const records = validItems.map((item) => ({
       title: item.title.slice(0, 300),
       summary: item.summary.slice(0, 1000),
       canonical_url: item.canonicalUrl,
@@ -363,7 +365,7 @@ export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<Ing
         databaseError = 'Supabase could not persist the external news records.'
       } else {
         inserted = data?.length ?? 0
-        skipped = Math.max(0, items.length - inserted)
+        skipped = Math.max(0, validItems.length - inserted)
       }
     } catch {
       databaseError = 'Supabase could not persist the external news records.'
@@ -376,7 +378,7 @@ export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<Ing
   return {
     success: !databaseError && !everyConfiguredSourceFailed && sourcesQueried > 0,
     sourcesQueried,
-    totalFetched: items.length,
+    totalFetched: validItems.length,
     newItemsInserted: inserted,
     duplicatesSkipped: skipped,
     lastSynchronizedAt: now,
@@ -425,7 +427,6 @@ export async function getDeveloperNews({
 
   let storedItems: NewsItem[] = []
   let storedCount = 0
-  let lastStoredSync: string | null = null
   let databaseStatus: 'connected' | 'unavailable' | 'not_configured' = supabase ? 'connected' : 'not_configured'
   const sourceErrors = [...live.errors]
 
@@ -464,7 +465,6 @@ export async function getDeveloperNews({
           imageUrl: typeof row.image_url === 'string' ? row.image_url : null,
           score: typeof row.score === 'number' ? row.score : Number(row.score ?? 0),
         })).filter((item) => item.title && item.canonicalUrl && matchesNewsQuery(item, category, term))
-        lastStoredSync = storedItems[0]?.ingestedAt ?? null
       }
     } catch {
       databaseStatus = 'unavailable'

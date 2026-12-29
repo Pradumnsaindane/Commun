@@ -39,7 +39,7 @@ export default async function NewsPage({
     <PageContainer
       eyebrow="Technology Intelligence"
       title="Developer News"
-      description="Genuine engineering blogs, architectural announcements, and open-source updates from verified sources."
+      description="Fresh engineering links, developer-community discussions, and open-source updates from independent sources."
     >
       {/* Top Controls: Search and Navigation */}
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
