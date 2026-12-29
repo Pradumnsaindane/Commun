@@ -416,7 +416,7 @@ export async function getDeveloperNews({
   const safePage = Math.min(50, Math.max(1, Math.floor(Number.isFinite(page) ? page : 1)))
   const safeLimit = Math.min(50, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 20)))
   const from = (safePage - 1) * safeLimit
-  const live = await fetchNewsFromSources()
+  const live = await fetchNewsFromSources({ env, fetcher })
   const checkedAt = new Date().toISOString()
 
   let storedItems: NewsItem[] = []

@@ -7,7 +7,7 @@ import { getDeveloperNews } from '@/lib/news'
 
 export default async function FeedPage({ searchParams }: { searchParams?: Promise<{ tab?: string }> }) {
   let supabase: Awaited<ReturnType<typeof createClient>> | undefined
-  let user: { id: string; email?: string } | null = null
+  let user: { id: string; email?: string | null } | null = null
   let databaseError: string | null = null
   try {
     supabase = await createClient()
