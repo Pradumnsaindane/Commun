@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = {
   title: 'Learning paths',
-  description: 'Follow live developer stories from technical publishers and discuss what you learn on Commun.dev.',
+  description: 'Follow public developer stories from technical publishers and discuss what you learn on Commun.dev.',
 }
 
 export default async function LearningPage() {
@@ -13,9 +13,14 @@ export default async function LearningPage() {
   try {
     supabase = await createClient()
   } catch {
-    // The news reader can fetch current external sources without a configured
-    // local database, which keeps this public learning page useful in setup.
+    // External source reads remain available when Supabase has not been configured.
   }
   const news = await getDeveloperNews({ supabase, limit: 50 })
-  return <CommunLearning items={news.items} lastSynchronizedAt={news.lastSynchronizedAt} />
+  return (
+    <CommunLearning
+      items={news.items}
+      lastSynchronizedAt={news.lastSynchronizedAt}
+      sources={news.sources}
+    />
+  )
 }

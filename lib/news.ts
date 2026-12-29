@@ -6,6 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { isSearchableTerm, orIlikeFilter, sanitizeSearchTerm } from '@/lib/search-query'
+import { fetchExternalDeveloperNews, getDeveloperNewsSourceStatus, type NewsSourceStatus } from '@/lib/news-providers'
 
 export const NEWS_CATEGORIES = [
   'Artificial Intelligence and Machine Learning',
@@ -73,6 +74,7 @@ export interface IngestionResult {
   duplicatesSkipped: number
   lastSynchronizedAt: string
   errors: string[]
+  sources: NewsSourceStatus[]
 }
 
 /**
@@ -279,183 +281,20 @@ export function categorizeNews(
 }
 
 /**
- * Parse XML RSS feed text into article items without heavy external dependencies.
- */
-function parseRssXml(xml: string, sourceName: string, sourceDomain: string): Omit<NewsItem, 'id' | 'ingestedAt'>[] {
-  const items: Omit<NewsItem, 'id' | 'ingestedAt'>[] = []
-  const itemBlocks = xml.split(/<item[\s>]/i).slice(1)
-
-  for (const block of itemBlocks) {
-    const itemContent = block.split(/<\/item>/i)[0]
-    if (!itemContent) continue
-
-    const titleMatch = itemContent.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i)
-    const linkMatch = itemContent.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i)
-    const descMatch = itemContent.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i)
-    const dateMatch = itemContent.match(/<pubDate>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/pubDate>/i)
-
-    const rawTitle = titleMatch ? titleMatch[1].trim() : ''
-    const rawLink = linkMatch ? linkMatch[1].trim() : ''
-    const rawDesc = descMatch
-      ? descMatch[1]
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 320)
-      : ''
-
-    if (!rawTitle || !rawLink || !rawLink.startsWith('http')) continue
-
-    const publishedDate = dateMatch ? new Date(dateMatch[1]) : new Date()
-    const publishedAt = isNaN(publishedDate.getTime()) ? new Date().toISOString() : publishedDate.toISOString()
-
-    const canonicalUrl = normalizeCanonicalUrl(rawLink)
-    const category = categorizeNews(rawTitle, rawDesc)
-
-    items.push({
-      title: rawTitle,
-      summary: rawDesc,
-      canonicalUrl,
-      sourceName,
-      sourceDomain,
-      publishedAt,
-      category,
-      tags: [],
-      imageUrl: null,
-      score: 0,
-    })
-  }
-
-  return items
-}
-
-/**
- * Fetches real articles from approved developer sources.
+ * Fetch public metadata from developer publishers. Each provider uses the
+ * framework data cache with its own refresh interval.
  */
 export async function fetchNewsFromSources(): Promise<{
   items: Omit<NewsItem, 'id' | 'ingestedAt'>[]
   sourcesQueried: number
+  sources: NewsSourceStatus[]
   errors: string[]
+  refreshedAt: string
 }> {
-  const errors: string[] = []
-  const timeoutMs = 4_000
-  const devTask = (async () => {
-    try {
-      const res = await fetch('https://dev.to/api/articles?per_page=20', {
-        headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
-        signal: AbortSignal.timeout(timeoutMs),
-        cache: 'no-store',
-      })
-      if (!res.ok) {
-        errors.push(`DEV Community responded with HTTP ${res.status}`)
-        return []
-      }
-      const articles = (await res.json()) as any[]
-      return articles.flatMap((article) => {
-        if (!article.title || !article.url) return []
-        const canonicalUrl = normalizeCanonicalUrl(article.canonical_url || article.url)
-        const summary = (article.description || '').slice(0, 320)
-        const tags = Array.isArray(article.tag_list) ? article.tag_list : []
-        const publishedDate = article.published_at ? new Date(article.published_at) : new Date()
-        return [{
-          title: article.title,
-          summary,
-          canonicalUrl,
-          sourceName: 'DEV Community',
-          sourceDomain: 'dev.to',
-          publishedAt: Number.isNaN(publishedDate.getTime()) ? new Date().toISOString() : publishedDate.toISOString(),
-          category: categorizeNews(article.title, summary, tags),
-          tags,
-          imageUrl: article.cover_image || article.social_image || null,
-          score: Number(article.positive_reactions_count || 0),
-        }]
-      })
-    } catch (error) {
-      errors.push(`DEV Community fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
-      return []
-    }
-  })()
-
-  const githubTask = (async () => {
-    try {
-      const res = await fetch('https://github.blog/feed/', {
-        headers: { 'User-Agent': 'Commun.dev-Intelligence/1.0' },
-        signal: AbortSignal.timeout(timeoutMs),
-        cache: 'no-store',
-      })
-      if (!res.ok) {
-        errors.push(`GitHub Blog RSS responded with HTTP ${res.status}`)
-        return []
-      }
-      return parseRssXml(await res.text(), 'GitHub Engineering', 'github.blog')
-    } catch (error) {
-      errors.push(`GitHub Blog RSS fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
-      return []
-    }
-  })()
-
-  const hackerNewsTask = (async () => {
-    try {
-      const idsResponse = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json', {
-        signal: AbortSignal.timeout(timeoutMs),
-        cache: 'no-store',
-      })
-      if (!idsResponse.ok) {
-        errors.push(`Hacker News responded with HTTP ${idsResponse.status}`)
-        return []
-      }
-      const ids = ((await idsResponse.json()) as number[]).slice(0, 15)
-      return (await Promise.all(ids.map(async (id) => {
-        try {
-          const response = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, {
-            signal: AbortSignal.timeout(timeoutMs),
-            cache: 'no-store',
-          })
-          if (!response.ok) return null
-          const item = (await response.json()) as any
-          if (!item?.title || !item?.url) return null
-          let domain = 'news.ycombinator.com'
-          try { domain = new URL(item.url).hostname.replace(/^www\./, '') } catch {}
-          return {
-            title: item.title,
-            summary: `Trending discussion on Hacker News with ${item.score ?? 0} points and ${item.descendants ?? 0} comments.`,
-            canonicalUrl: normalizeCanonicalUrl(item.url),
-            sourceName: 'Hacker News',
-            sourceDomain: domain,
-            publishedAt: item.time ? new Date(item.time * 1000).toISOString() : new Date().toISOString(),
-            category: categorizeNews(item.title, ''),
-            tags: ['trending', 'hackernews'],
-            imageUrl: null,
-            score: Number(item.score || 0),
-          }
-        } catch {
-          return null
-        }
-      }))).filter((item): item is NonNullable<typeof item> => item !== null)
-    } catch (error) {
-      errors.push(`Hacker News fetch failed: ${error instanceof Error ? error.message : 'request failed'}`)
-      return []
-    }
-  })()
-
-  const allItems = (await Promise.all([devTask, githubTask, hackerNewsTask])).flat()
-
-  // In-memory Deduplication across sources
-  const seenUrls = new Set<string>()
-  const uniqueItems: Omit<NewsItem, 'id' | 'ingestedAt'>[] = []
-
-  for (const item of allItems) {
-    if (!seenUrls.has(item.canonicalUrl)) {
-      seenUrls.add(item.canonicalUrl)
-      uniqueItems.push(item)
-    }
-  }
-
-  return {
-    items: uniqueItems,
-    sourcesQueried: 3,
-    errors,
-  }
+  return fetchExternalDeveloperNews({
+    normalizeCanonicalUrl,
+    categorizeNews,
+  })
 }
 
 // In-memory fallback cache when database table is not provisioned or during local runs
@@ -464,60 +303,75 @@ let memoryCache: { items: NewsItem[]; lastSync: string } | null = null
 /**
  * Ingest news items into Supabase PostgreSQL database table `developer_news`.
  */
-export async function ingestDeveloperNews(supabase: any): Promise<IngestionResult> {
-  const { items, sourcesQueried, errors } = await fetchNewsFromSources()
+export async function ingestDeveloperNews(supabase: SupabaseClient): Promise<IngestionResult> {
+  const { items, sourcesQueried, sources, errors, refreshedAt } = await fetchNewsFromSources()
   const now = new Date().toISOString()
   let inserted = 0
   let skipped = 0
 
-  try {
-    for (const item of items) {
-      const record = {
-        title: item.title.slice(0, 300),
-        summary: item.summary.slice(0, 1000),
-        canonical_url: item.canonicalUrl,
-        source_name: item.sourceName.slice(0, 100),
-        source_domain: item.sourceDomain.slice(0, 100),
-        published_at: item.publishedAt,
-        ingested_at: now,
-        category: item.category,
-        tags: item.tags,
-        image_url: item.imageUrl,
-        score: item.score,
-      }
+  if (items.length > 0) {
+    const records = items.map((item) => ({
+      title: item.title.slice(0, 300),
+      summary: item.summary.slice(0, 1000),
+      canonical_url: item.canonicalUrl,
+      source_name: item.sourceName.slice(0, 100),
+      source_domain: item.sourceDomain.slice(0, 100),
+      published_at: item.publishedAt,
+      ingested_at: now,
+      category: item.category,
+      tags: item.tags,
+      image_url: item.imageUrl,
+      score: item.score,
+    }))
 
-      const { error } = await supabase
+    try {
+      const existingResult = await supabase
         .from('developer_news')
-        .upsert(record, { onConflict: 'canonical_url', ignoreDuplicates: true })
+        .select('canonical_url')
+        .in('canonical_url', records.map((record) => record.canonical_url))
 
-      if (!error) {
-        inserted++
+      if (existingResult.error) {
+        errors.push('Unable to check existing developer news records.')
       } else {
-        skipped++
+        const existingUrls = new Set(
+          ((existingResult.data ?? []) as { canonical_url: string }[]).map((row) => row.canonical_url)
+        )
+        const upsertResult = await supabase
+          .from('developer_news')
+          .upsert(records, { onConflict: 'canonical_url', ignoreDuplicates: false })
+
+        if (upsertResult.error) {
+          errors.push('Unable to refresh developer news records.')
+        } else {
+          inserted = records.filter((record) => !existingUrls.has(record.canonical_url)).length
+          skipped = records.length - inserted
+        }
       }
+    } catch {
+      errors.push('Developer news could not be persisted to Supabase.')
     }
-  } catch (err: any) {
-    errors.push(`Database upsert error: ${err.message}`)
+  } else if (sourcesQueried === 0) {
+    errors.push('No external developer news sources are configured.')
   }
 
-  // Update memory cache
   memoryCache = {
-    items: items.map((it, idx) => ({
-      ...it,
-      id: `live-${idx}`,
+    items: items.map((item, index) => ({
+      ...item,
+      id: 'live-' + item.sourceDomain + '-' + index,
       ingestedAt: now,
     })),
     lastSync: now,
   }
 
   return {
-    success: errors.length === 0 || inserted > 0,
+    success: items.length > 0 && errors.length < sources.filter((source) => source.configured).length,
     sourcesQueried,
     totalFetched: items.length,
     newItemsInserted: inserted,
     duplicatesSkipped: skipped,
-    lastSynchronizedAt: now,
+    lastSynchronizedAt: refreshedAt,
     errors,
+    sources,
   }
 }
 
@@ -542,14 +396,17 @@ export async function getDeveloperNews({
   page: number
   limit: number
   lastSynchronizedAt: string | null
+  sources: NewsSourceStatus[]
 }> {
-  // Normalise the untrusted search term once, before any query is built. The
-  // sanitiser removes PostgREST grammar characters and escapes LIKE wildcards.
-  const term = sanitizeSearchTerm(search, 80)
+  const safePage = Math.max(1, Math.floor(page))
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)))
+  const term = sanitizeSearchTerm(search, 80).toLowerCase()
   const searchable = isSearchableTerm(term)
-  const orFilter = orIlikeFilter(['title', 'summary'], term)
+  let storedItems: NewsItem[] = []
+  let storedTotal = 0
+  let storedSync: string | null = null
+  let storedQuerySucceeded = false
 
-  // If Supabase client is available, attempt querying PostgreSQL table
   if (supabase) {
     try {
       let query = supabase
@@ -557,80 +414,103 @@ export async function getDeveloperNews({
         .select('*', { count: 'exact' })
         .order('published_at', { ascending: false })
 
-      if (category && category !== 'All') {
-        query = query.eq('category', category)
-      }
+      if (category && category !== 'All') query = query.eq('category', category)
+      const orFilter = orIlikeFilter(['title', 'summary'], term)
+      if (orFilter) query = query.or(orFilter)
 
-      if (orFilter) {
-        query = query.or(orFilter)
-      }
-
-      const from = (page - 1) * limit
-      const to = from + limit - 1
-      const { data, count, error } = await query.range(from, to)
-
-      if (!error && data && data.length > 0) {
-        return {
-          items: data.map((d: any) => ({
-            id: d.id,
-            title: d.title,
-            summary: d.summary,
-            canonicalUrl: d.canonical_url,
-            sourceName: d.source_name,
-            sourceDomain: d.source_domain,
-            publishedAt: d.published_at,
-            ingestedAt: d.ingested_at,
-            category: d.category,
-            tags: d.tags ?? [],
-            imageUrl: d.image_url,
-            score: d.score ?? 0,
-          })),
-          total: count ?? data.length,
-          page,
-          limit,
-          lastSynchronizedAt: data[0]?.ingested_at ?? null,
-        }
+      const from = (safePage - 1) * safeLimit
+      const result = await query.range(from, from + safeLimit - 1)
+      if (!result.error) {
+        storedQuerySucceeded = true
+        storedTotal = result.count ?? 0
+        storedItems = (result.data ?? []).map((row: any) => ({
+          id: row.id,
+          title: row.title,
+          summary: row.summary,
+          canonicalUrl: row.canonical_url,
+          sourceName: row.source_name,
+          sourceDomain: row.source_domain,
+          publishedAt: row.published_at,
+          ingestedAt: row.ingested_at,
+          category: row.category,
+          tags: row.tags ?? [],
+          imageUrl: row.image_url,
+          score: row.score ?? 0,
+        }))
+        storedSync = storedItems[0]?.ingestedAt ?? null
       }
     } catch {
-      // Fallback to live sources
+      storedQuerySucceeded = false
     }
   }
 
-  // Live fallback if table is empty or during local execution
-  if (!memoryCache || Date.now() - new Date(memoryCache.lastSync).getTime() > 10 * 60 * 1000) {
-    const { items } = await fetchNewsFromSources()
-    const now = new Date().toISOString()
-    memoryCache = {
-      items: items.map((it, idx) => ({
-        ...it,
-        id: `live-${idx}`,
-        ingestedAt: now,
-      })),
-      lastSync: now,
+  const storeIsFresh = Boolean(storedSync && Date.now() - Date.parse(storedSync) < 5 * 60 * 1000)
+  if (storedQuerySucceeded && storeIsFresh) {
+    const sources = getDeveloperNewsSourceStatus().map((source) => ({
+      ...source,
+      fetched: storedItems.filter((item) => item.sourceName === source.label).length,
+    }))
+    return {
+      items: storedItems,
+      total: storedTotal,
+      page: safePage,
+      limit: safeLimit,
+      lastSynchronizedAt: storedSync,
+      sources,
     }
   }
 
-  let filtered = memoryCache.items
+  const external = await fetchNewsFromSources()
+  const liveItems: NewsItem[] = external.items.map((item, index) => ({
+    ...item,
+    id: 'external-' + item.sourceDomain + '-' + index,
+    ingestedAt: external.refreshedAt,
+  }))
+  const filteredLive = liveItems.filter((item) => {
+    if (category && category !== 'All' && item.category !== category) return false
+    if (searchable && !item.title.toLowerCase().includes(term) && !item.summary.toLowerCase().includes(term)) return false
+    return true
+  })
 
-  if (category && category !== 'All') {
-    filtered = filtered.filter((i) => i.category === category)
+  if (filteredLive.length > 0) {
+    const from = (safePage - 1) * safeLimit
+    return {
+      items: filteredLive.slice(from, from + safeLimit),
+      total: filteredLive.length,
+      page: safePage,
+      limit: safeLimit,
+      lastSynchronizedAt: external.refreshedAt,
+      sources: external.sources,
+    }
   }
 
-  if (searchable) {
-    const q = term.toLowerCase()
-    filtered = filtered.filter(
-      (i) => i.title.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q)
-    )
+  if (storedQuerySucceeded) {
+    return {
+      items: storedItems,
+      total: storedTotal,
+      page: safePage,
+      limit: safeLimit,
+      lastSynchronizedAt: storedSync,
+      sources: external.sources,
+    }
   }
 
-  const from = (page - 1) * limit
-  const paged = filtered.slice(from, from + limit)
+  if (!memoryCache || Date.now() - Date.parse(memoryCache.lastSync) > 10 * 60 * 1000) {
+    memoryCache = { items: liveItems, lastSync: external.refreshedAt }
+  }
 
+  const filteredCache = memoryCache.items.filter((item) => {
+    if (category && category !== 'All' && item.category !== category) return false
+    if (searchable && !item.title.toLowerCase().includes(term) && !item.summary.toLowerCase().includes(term)) return false
+    return true
+  })
+  const from = (safePage - 1) * safeLimit
   return {
-    items: paged,
-    total: filtered.length,
-    page,
-    limit,
+    items: filteredCache.slice(from, from + safeLimit),
+    total: filteredCache.length,
+    page: safePage,
+    limit: safeLimit,
     lastSynchronizedAt: memoryCache.lastSync,
+    sources: external.sources,
   }
 }

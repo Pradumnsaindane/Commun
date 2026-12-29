@@ -10,16 +10,17 @@ Implemented and connected to persisted data:
 
 - Email/password authentication, verification, reset flows, and onboarding.
 - Developer profiles with username availability checks and profile completion state.
-- Article feed, article reader, short posts, link posts, and syntax-highlighted snippets.
-- Follows, likes, saves, comments, notifications, and real-time notification updates.
+- Public latest social feed and authenticated Following feed, with publishing, likes, saves, comments, and notifications.
+- Developer news proxy for DEV Community, GitHub Engineering RSS, Hacker News, Stack Exchange, and optional daily.dev; external stories remain attributed and read-only.
 - Global discussions and replies.
 - Developer/search discovery and current developer news from external engineering sources.
 - Project pages with public/private visibility, repository and site links, project stages, and owner-managed team membership.
-- Public reading paths assembled from live external developer stories. Reading progress is not saved.
+- Public reading paths assembled from cached external developer stories. Reading progress is not saved.
+- A Supabase-backed developer dashboard for published posts, followers, following, saved posts, recent activity, and external reading.
 - Reports, moderator queue actions, admin user management, and audit logs.
 - Stripe memberships, gated article access, Connect payouts, earnings ledger, and signed webhook fulfillment.
 
-Still in development: standalone topic communities, jobs, tasks, meetings, notes, knowledge documents, saved learning progress, calendar events, and parts of the workspace dashboard.
+Still in development: standalone topic communities, jobs, tasks, meetings, notes, knowledge documents, saved learning progress, and calendar events. The dashboard is a community overview, not a general task/calendar workspace.
 
 ## Technology
 

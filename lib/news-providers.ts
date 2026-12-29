@@ -291,6 +291,17 @@ async function runProvider(
   }
 }
 
+export function getDeveloperNewsSourceStatus(env: NodeJS.ProcessEnv = process.env): NewsSourceStatus[] {
+  const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
+  return [
+    sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
+    sourceStatus('github', 'GitHub Engineering', 'RSS', true, NEWS_REFRESH_SECONDS.githubBlog),
+    sourceStatus('hackernews', 'Hacker News', 'Firebase API', true, NEWS_REFRESH_SECONDS.hackerNews),
+    sourceStatus('stackoverflow', 'Stack Overflow', 'REST API', true, NEWS_REFRESH_SECONDS.stackOverflow),
+    sourceStatus('dailydev', 'daily.dev', 'REST API', Boolean(dailyToken), NEWS_REFRESH_SECONDS.dailyDev),
+  ]
+}
+
 export async function fetchExternalDeveloperNews(
   core: NewsCore,
   options: { env?: NodeJS.ProcessEnv; fetcher?: Fetcher } = {}
@@ -305,13 +316,7 @@ export async function fetchExternalDeveloperNews(
   const fetcher = options.fetcher ?? globalThis.fetch
   const errors: string[] = []
   const dailyToken = env.DAILY_DEV_API_TOKEN?.trim() || ''
-  const sources = [
-    sourceStatus('devto', 'DEV Community', 'REST API', true, NEWS_REFRESH_SECONDS.devTo),
-    sourceStatus('github', 'GitHub Engineering', 'RSS', true, NEWS_REFRESH_SECONDS.githubBlog),
-    sourceStatus('hackernews', 'Hacker News', 'Firebase API', true, NEWS_REFRESH_SECONDS.hackerNews),
-    sourceStatus('stackoverflow', 'Stack Overflow', 'REST API', true, NEWS_REFRESH_SECONDS.stackOverflow),
-    sourceStatus('dailydev', 'daily.dev', 'REST API', Boolean(dailyToken), NEWS_REFRESH_SECONDS.dailyDev),
-  ]
+  const sources = getDeveloperNewsSourceStatus(env)
 
   const [devToItems, githubItems, hackerNewsItems, stackOverflowItems, dailyDevItems] = await Promise.all([
     runProvider(sources[0], errors, async () => {

@@ -101,7 +101,7 @@ describe('news query validation', () => {
             source_name: 'Example',
             source_domain: 'example.dev',
             published_at: '2026-01-01T00:00:00Z',
-            ingested_at: '2026-01-01T00:00:00Z',
+            ingested_at: new Date().toISOString(),
             category: 'Databases',
             tags: [],
             image_url: null,
@@ -137,9 +137,10 @@ describe('external news availability', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
     try {
       const result = await fetchNewsFromSources()
-      expect(result.sourcesQueried).toBe(3)
+      expect(result.sourcesQueried).toBe(4)
       expect(result.items).toEqual([])
-      expect(result.errors).toHaveLength(3)
+      expect(result.errors).toHaveLength(4)
+      expect(result.sources.find((source) => source.id === 'dailydev')?.configured).toBe(false)
     } finally {
       fetchMock.mockRestore()
     }

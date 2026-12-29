@@ -1,10 +1,60 @@
-'use client'
-
-import { useState } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { QuickActionsModal } from '@/components/workspace/quick-actions-modal'
+import type { NewsItem } from '@/lib/news'
+
+type ActivityItem = {
+  id: string
+  event_name: string
+  path: string | null
+  created_at: string
+}
+
+type RecentPost = {
+  id: string
+  title: string
+  slug: string
+  post_type: string
+  published_at: string | null
+  created_at: string
+}
+
+type StatProps = {
+  label: string
+  value: number | null
+  description: string
+  href: string
+}
+
+function formatCount(value: number | null) {
+  return value === null ? '—' : new Intl.NumberFormat('en').format(value)
+}
+
+function StatCard({ label, value, description, href }: StatProps) {
+  return (
+    <Card className="border-border bg-card p-5 transition-colors hover:border-accent/40">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{formatCount(value)}</p>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/80 pt-3">
+        <span className="text-xs text-muted">{description}</span>
+        <Link href={href} className="shrink-0 text-xs font-semibold text-accent hover:underline">Open →</Link>
+      </div>
+    </Card>
+  )
+}
+
+function formatDate(value: string | null) {
+  if (!value) return 'Recently'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Recently'
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(date)
+}
+
+function postTypeLabel(value: string) {
+  if (value === 'SNIPPET') return 'Code snippet'
+  if (value === 'POST') return 'Community post'
+  if (value === 'LINK') return 'Shared link'
+  return 'Article'
+}
 
 export interface ProductivityDashboardProps {
   profile: {
@@ -14,14 +64,14 @@ export interface ProductivityDashboardProps {
     avatar_url: string | null
   }
   userEmail: string
-  recentActivity: Array<{
-    id: string
-    event_name: string
-    path: string | null
-    created_at: string
-  }>
-  unreadNotificationsCount: number
-  myArticlesCount: number
+  recentActivity: ActivityItem[]
+  unreadNotificationsCount: number | null
+  publishedPostsCount: number | null
+  followersCount: number | null
+  followingCount: number | null
+  savedPostsCount: number | null
+  recentPosts: RecentPost[]
+  recentNews: NewsItem[]
 }
 
 export function ProductivityDashboard({
@@ -29,81 +79,153 @@ export function ProductivityDashboard({
   userEmail,
   recentActivity,
   unreadNotificationsCount,
-  myArticlesCount,
+  publishedPostsCount,
+  followersCount,
+  followingCount,
+  savedPostsCount,
+  recentPosts,
+  recentNews,
 }: ProductivityDashboardProps) {
-  const [quickActionOpen, setQuickActionOpen] = useState(false)
-  const displayName = profile.display_name || userEmail.split('@')[0]
-  const now = new Date()
-  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening'
-  const formattedDate = now.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
-  })
+  const displayName = profile.display_name || userEmail.split('@')[0] || 'Developer'
+  const greeting = (() => {
+    const hour = new Date().getHours()
+    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  })()
 
   return (
     <div className="workspace-enter mx-auto w-full max-w-7xl space-y-8">
       <header className="flex flex-col gap-5 border-b border-border/80 pb-7 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-medium tracking-wide text-muted">PERSONAL WORKSPACE <span className="mx-1.5 text-border-strong">/</span> {formattedDate}</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{greeting}, {displayName}</h1>
-          <p className="mt-2 text-sm text-muted">A clear place to pick up where you left off.</p>
+        <div className="flex items-start gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-accent/20 bg-accent/10 text-lg font-semibold text-accent">
+            {displayName.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <p className="mb-2 text-xs font-medium tracking-wide text-muted">YOUR COMMUN / DEVELOPER SPACE</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{greeting}, {displayName}</h1>
+            <p className="mt-2 text-sm text-muted">{profile.username ? '@' + profile.username + ' · ' : ''}Your posts, people, saved reads, and community activity in one place.</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/notifications" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent" aria-label={`${unreadNotificationsCount} unread notifications`}>
+          <Link href="/notifications" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-surface" aria-label={unreadNotificationsCount === null ? 'Notifications' : unreadNotificationsCount + ' unread notifications'}>
             <span aria-hidden="true">◌</span><span>Notifications</span>
-            {unreadNotificationsCount > 0 && <span className="min-w-5 rounded-full bg-accent/10 px-1.5 py-0.5 text-center text-xs font-medium text-accent">{unreadNotificationsCount}</span>}
+            {unreadNotificationsCount !== null && unreadNotificationsCount > 0 && <span className="min-w-5 rounded-full bg-accent/10 px-1.5 py-0.5 text-center text-xs font-medium text-accent">{unreadNotificationsCount}</span>}
           </Link>
-          <Button variant="primary" size="sm" onClick={() => setQuickActionOpen(true)}>Work management status</Button>
+          <Link href="/compose" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition hover:brightness-110">Create a post</Link>
         </div>
       </header>
 
-      <section aria-labelledby="workspace-status-heading">
-        <div className="mb-3 flex items-baseline justify-between gap-4">
-          <div><h2 id="workspace-status-heading" className="text-base font-semibold">Your workspace</h2><p className="mt-1 text-sm text-muted">Live content available to your account.</p></div>
-          <Link href="/write" className="text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">Go to writing <span aria-hidden="true">→</span></Link>
+      <section aria-labelledby="community-stats-heading">
+        <div className="mb-3">
+          <h2 id="community-stats-heading" className="text-base font-semibold">Your community at a glance</h2>
+          <p className="mt-1 text-sm text-muted">Counts come from your Supabase account records. A dash means the count could not be loaded.</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Card className="border-border bg-card p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div><p className="text-sm font-medium text-muted">Articles you’ve authored</p><p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">{myArticlesCount}</p></div>
-              <span className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-accent" aria-hidden="true">↗</span>
-            </div>
-            <div className="mt-5 border-t border-border/80 pt-3"><Link href="/profile/me" className="text-sm text-muted hover:text-foreground">View your profile <span aria-hidden="true">→</span></Link></div>
-          </Card>
-          <Card className="flex flex-col justify-between border-border bg-card p-5 sm:p-6">
-            <div><p className="text-sm font-medium text-muted">Tasks and projects</p><h3 className="mt-3 text-lg font-semibold">Work management isn’t connected yet</h3><p className="mt-2 max-w-lg text-sm leading-6 text-muted">Task and project records aren’t available to this workspace, so there’s nothing to count or display here.</p></div>
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-border/80 pt-4">
-              <Link href="/tasks" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Task board</Link>
-              <Link href="/projects" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:border-border-strong hover:bg-surface-hover">Projects</Link>
-            </div>
-          </Card>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Published posts" value={publishedPostsCount} description="Your writing and updates" href="/profile/me" />
+          <StatCard label="Followers" value={followersCount} description="People following your work" href="/profile/me" />
+          <StatCard label="Following" value={followingCount} description="Developers in your network" href="/discover" />
+          <StatCard label="Saved posts" value={savedPostsCount} description="Things to come back to" href="/saved" />
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.8fr)]">
-        <section aria-labelledby="activity-heading">
-          <div className="mb-3 flex items-baseline justify-between gap-3"><div><h2 id="activity-heading" className="text-base font-semibold">Recent activity</h2><p className="mt-1 text-sm text-muted">Your latest workspace events.</p></div><span className="text-xs text-muted">Last 5 events</span></div>
+      <section aria-label="Community shortcuts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href="/feed" className="rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">01 / Read</span>
+          <strong className="mt-2 block text-sm text-foreground">Community feed</strong>
+          <span className="mt-1 block text-xs text-muted">See what developers are sharing.</span>
+        </Link>
+        <Link href="/discover" className="rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">02 / Connect</span>
+          <strong className="mt-2 block text-sm text-foreground">Discover developers</strong>
+          <span className="mt-1 block text-xs text-muted">Find people with shared interests.</span>
+        </Link>
+        <Link href="/learning" className="rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">03 / Learn</span>
+          <strong className="mt-2 block text-sm text-foreground">Developer reading</strong>
+          <span className="mt-1 block text-xs text-muted">Explore stories from external publishers.</span>
+        </Link>
+        <Link href="/projects" className="rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">04 / Build</span>
+          <strong className="mt-2 block text-sm text-foreground">Project spaces</strong>
+          <span className="mt-1 block text-xs text-muted">Create something with other members.</span>
+        </Link>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,.75fr)]">
+        <section aria-labelledby="recent-posts-heading">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <div><h2 id="recent-posts-heading" className="text-base font-semibold">Your recent posts</h2><p className="mt-1 text-sm text-muted">Published content from your Commun profile.</p></div>
+            <Link href="/profile/me" className="text-xs font-semibold text-accent hover:underline">View profile →</Link>
+          </div>
           <Card className="border-border bg-card">
-            {recentActivity.length > 0 ? <ol className="divide-y divide-border/80">
-              {recentActivity.map((event) => <li key={event.id} className="flex gap-3 px-4 py-4 sm:px-5">
-                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                <div className="min-w-0 flex-1"><p className="text-sm font-medium capitalize text-foreground">{event.event_name.replace(/_/g, ' ')}</p>{event.path && <p className="mt-1 truncate text-xs text-muted">{event.path}</p>}</div>
-                <time className="shrink-0 pt-0.5 text-xs tabular-nums text-muted" dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</time>
-              </li>)}
-            </ol> : <div className="px-5 py-10"><p className="text-sm font-medium">No recent activity</p><p className="mt-1 text-sm text-muted">Events will appear here as you use Commun.</p></div>}
+            {recentPosts.length > 0 ? (
+              <ol className="divide-y divide-border/80">
+                {recentPosts.map((post) => (
+                  <li key={post.id} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+                    <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface text-xs text-accent" aria-hidden="true">{post.post_type === 'SNIPPET' ? '{ }' : post.post_type === 'LINK' ? '↗' : '¶'}</span>
+                    <div className="min-w-0 flex-1">
+                      <Link href={'/post/' + post.slug} className="line-clamp-2 text-sm font-semibold text-foreground hover:text-accent">{post.title}</Link>
+                      <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted">{postTypeLabel(post.post_type)} · {formatDate(post.published_at)}</p>
+                    </div>
+                    <Link href={'/post/' + post.slug} aria-label={'Open ' + post.title} className="shrink-0 text-sm text-accent">↗</Link>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="px-5 py-9">
+                <p className="text-sm font-medium text-foreground">Your first post can start here.</p>
+                <p className="mt-1 text-sm text-muted">Share a question, a code snippet, or a short update with the community.</p>
+                <Link href="/compose" className="mt-4 inline-flex rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground">Write your first post →</Link>
+              </div>
+            )}
           </Card>
         </section>
 
-        <section aria-labelledby="schedule-heading">
-          <div className="mb-3"><h2 id="schedule-heading" className="text-base font-semibold">Schedule</h2><p className="mt-1 text-sm text-muted">Upcoming time commitments.</p></div>
-          <Card className="flex min-h-48 flex-col justify-between border-border bg-card p-5">
-            <div><div className="flex items-center gap-2 text-sm font-medium"><span className="text-accent" aria-hidden="true">◷</span> Calendar data unavailable</div><p className="mt-2 text-sm leading-6 text-muted">Events aren’t connected to persistent workspace records yet.</p></div>
-            <Link href="/calendar" className="mt-6 inline-flex w-fit items-center text-sm font-medium text-accent hover:underline">Open calendar <span className="ml-1" aria-hidden="true">→</span></Link>
+        <section aria-labelledby="activity-heading">
+          <div className="mb-3"><h2 id="activity-heading" className="text-base font-semibold">Recent activity</h2><p className="mt-1 text-sm text-muted">Events recorded for your account.</p></div>
+          <Card className="border-border bg-card">
+            {recentActivity.length > 0 ? (
+              <ol className="divide-y divide-border/80">
+                {recentActivity.map((event) => (
+                  <li key={event.id} className="flex gap-3 px-4 py-3.5">
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium capitalize text-foreground">{event.event_name.replace(/_/g, ' ')}</p>
+                      {event.path && <p className="mt-1 truncate text-xs text-muted">{event.path}</p>}
+                    </div>
+                    <time className="shrink-0 pt-0.5 text-xs tabular-nums text-muted" dateTime={event.created_at}>{formatDate(event.created_at)}</time>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="px-5 py-9"><p className="text-sm font-medium">No recorded activity yet.</p><p className="mt-1 text-sm text-muted">Community actions will appear here when the event tracker records them.</p></div>
+            )}
           </Card>
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-border/80 bg-surface/70 px-4 py-3 text-sm"><span className="text-muted">Unread notifications</span><strong className="font-semibold tabular-nums">{unreadNotificationsCount}</strong></div>
+          <div className="mt-3 flex items-center justify-between rounded-lg border border-border/80 bg-surface/70 px-4 py-3 text-sm">
+            <span className="text-muted">Unread notifications</span>
+            <strong className="font-semibold tabular-nums">{formatCount(unreadNotificationsCount)}</strong>
+          </div>
         </section>
       </div>
 
-      <QuickActionsModal isOpen={quickActionOpen} onClose={() => setQuickActionOpen(false)} />
+      <section aria-labelledby="reading-heading">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <div><h2 id="reading-heading" className="text-base font-semibold">From the developer network</h2><p className="mt-1 text-sm text-muted">Recent stories from external publishers, with their original links preserved.</p></div>
+          <Link href="/feed" className="text-xs font-semibold text-accent hover:underline">Open network feed →</Link>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {recentNews.map((item) => (
+            <article key={item.canonicalUrl} className="rounded-xl border border-border bg-card p-4">
+              <p className="font-mono text-[9px] uppercase tracking-widest text-accent">{item.sourceName} · {item.category}</p>
+              <h3 className="mt-2 line-clamp-3 text-sm font-semibold leading-5 text-foreground">{item.title}</h3>
+              {item.summary && <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted">{item.summary}</p>}
+              <a href={item.canonicalUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-4 inline-flex text-xs font-semibold text-accent hover:underline">Read original ↗</a>
+            </article>
+          ))}
+          {recentNews.length === 0 && (
+            <div className="rounded-xl border border-dashed border-border p-5 text-sm text-muted md:col-span-2 xl:col-span-4">External publisher stories are temporarily unavailable. Your Commun posts and account data are still available above.</div>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

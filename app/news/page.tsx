@@ -25,7 +25,7 @@ export default async function NewsPage({
     }
   }
 
-  const { items, total, lastSynchronizedAt } = await getDeveloperNews({
+  const { items, total, lastSynchronizedAt, sources } = await getDeveloperNews({
     supabase,
     category: activeCategory,
     search: searchQuery,
@@ -39,7 +39,7 @@ export default async function NewsPage({
     <PageContainer
       eyebrow="Technology Intelligence"
       title="Developer News"
-      description="Genuine engineering blogs, architectural announcements, and open-source updates from verified sources."
+      description="Public engineering stories and technical discussions from developer publishers, with original links and source attribution."
     >
       {/* Top Controls: Search and Navigation */}
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
@@ -67,7 +67,7 @@ export default async function NewsPage({
         <div className="flex items-center gap-3 text-xs text-muted">
           {lastSynchronizedAt && (
             <span className="font-mono text-[11px]">
-              Synced {new Date(lastSynchronizedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              Checked {new Date(lastSynchronizedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           <Link
@@ -257,33 +257,33 @@ export default async function NewsPage({
             <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Intelligence Policy</p>
             <h3 className="mt-3 text-sm font-semibold">Verified Tech Feeds Only</h3>
             <p className="mt-2 text-xs leading-5 text-muted">
-              Commun.dev ingests only verified technical blogs, engineering changelogs, and peer-reviewed discussion feeds.
-              We preserve original source attribution and direct all readers to primary author links.
+              Commun displays public story metadata from developer publishers and community discussion feeds. External items remain read-only, retain their original publisher links, and are not presented as Commun-authored posts.
             </p>
           </Card>
 
           <Card className="p-5">
             <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Integrated Sources</p>
             <ul className="mt-3 divide-y divide-border/60 text-xs text-muted">
-              <li className="flex justify-between py-2">
-                <span>GitHub Engineering</span>
-                <span className="font-mono text-[11px] text-accent">RSS</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>DEV Community</span>
-                <span className="font-mono text-[11px] text-accent">REST API</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>Hacker News Top Stories</span>
-                <span className="font-mono text-[11px] text-accent">Firebase API</span>
-              </li>
-              <li className="flex justify-between py-2">
-                <span>AWS & Cloud Blogs</span>
-                <span className="font-mono text-[11px] text-accent">RSS</span>
-              </li>
+              {sources.map((source) => (
+                <li key={source.id} className="py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{source.label}</span>
+                    <span className="font-mono text-[10px] text-accent">{source.protocol}</span>
+                  </div>
+                  <p className={source.error ? 'mt-1 text-[10px] text-red-600' : !source.configured ? 'mt-1 text-[10px] text-amber-700' : 'mt-1 text-[10px] text-muted'}>
+                    {!source.configured
+                      ? 'Optional · add DAILY_DEV_API_TOKEN to enable'
+                      : source.error
+                        ? 'Temporarily unavailable'
+                        : source.queried
+                          ? source.fetched + ' stories checked'
+                          : 'Cached publisher feed'}
+                  </p>
+                </li>
+              ))}
             </ul>
+            <p className="mt-3 text-[10px] leading-5 text-muted">Publisher refresh is cached per source. daily.dev requires an optional server-side API token.</p>
           </Card>
-
           <Card className="p-5">
             <p className="font-mono text-[10px] uppercase tracking-[.18em] text-accent">Community Discussion</p>
             <h3 className="mt-3 text-sm font-semibold">Have architecture thoughts?</h3>

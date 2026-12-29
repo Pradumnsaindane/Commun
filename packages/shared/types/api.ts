@@ -50,6 +50,7 @@ export type FeedItemView = {
   topics: { id: string; name: string }[]
   likeCount: number
   commentCount: number
+  engagementAvailable?: boolean
   liked: boolean
   saved: boolean
   isOwn: boolean

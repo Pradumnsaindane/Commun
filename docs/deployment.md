@@ -15,6 +15,7 @@ Copy `.env.example` to `.env.local` for local development. Never commit real cre
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Server only | Required outside local | Upstash REST rate-limit namespace |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Server only | Required outside local | Canonical Upstash names; preferred when both sets are present |
 | `CRON_SECRET` | Server only | For scheduled ingestion | Bearer secret for `/api/v1/news/ingest` |
+| `DAILY_DEV_API_TOKEN` | Server only | Optional | Bearer token for the daily.dev popular feed; when absent, other public feeds continue working |
 | `STRIPE_SECRET_KEY` | Server only | For billing | Stripe API client |
 | `STRIPE_WEBHOOK_SECRET` | Server only | For billing | Verifies webhook signatures |
 | `STRIPE_PRICE_MEMBERSHIP_MONTHLY` | Server only | For billing | Recurring platform price id |
@@ -130,5 +131,17 @@ If a release fails:
 | All persisted data and auth journeys | Reachable Supabase project with correct schema/RLS |
 | Rate limiting across instances | Upstash Redis credentials |
 | Memberships, payouts, billing portal | Stripe keys, price, webhook endpoint, Connect configuration |
-| Scheduled news refresh | `CRON_SECRET` and cron configuration/manual trigger |
+| On-demand developer news proxy | Public DEV.to, GitHub Blog, Hacker News, and Stack Exchange endpoints; per-source server cache |
+| daily.dev feed | Optional `DAILY_DEV_API_TOKEN`; free API usage is quota-limited, so the integration uses an 8-hour cache window |
+| Persisted scheduled news refresh | `CRON_SECRET` plus a configured scheduler that POSTs `/api/v1/news/ingest`; the code change does not create the scheduler |
 | Moderator/admin smoke tests | Provisioned accounts with the corresponding app metadata |
+
+## Developer news proxy
+
+The public developer feed keeps publisher content separate from Commun-authored posts. It proxies story metadata, a short publisher-provided summary where available, source labels, engagement metadata, and the canonical URL; readers open the original story on its publisher site.
+
+Server-side fetch caching is configured per source: DEV Community and Hacker News at 5 minutes, GitHub Engineering RSS and Stack Exchange at 15 minutes, and daily.dev at 8 hours. These are freshness windows, not a guarantee of instant updates. The dashboard and learning surfaces display the source and cache status returned by the news service.
+
+`DAILY_DEV_API_TOKEN` is optional and must be stored only in the server environment/hosting secret manager. Leave it blank to disable daily.dev while the other public providers continue to work. Never prefix it with `NEXT_PUBLIC_`, add it to browser code, or commit a real token.
+
+The API route `POST /api/v1/news/ingest` persists normalized metadata into `developer_news` using the service-role client. It accepts `Authorization: Bearer <CRON_SECRET>` or an authorized administrator session. To maintain the Supabase cache in production, configure an external scheduler (for example, an AWS EventBridge Scheduler target or another approved cron service) to call this endpoint with the secret. This repository change does not provision that scheduler or modify any live Supabase project.

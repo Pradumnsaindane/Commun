@@ -11,9 +11,16 @@ type Props = {
   initialCursor: string | null
   initialTab: FeedTab
   initialError?: string | null
+  authenticated?: boolean
 }
 
-export function SocialFeed({ initialItems, initialCursor, initialTab, initialError = null }: Props) {
+export function SocialFeed({
+  initialItems,
+  initialCursor,
+  initialTab,
+  initialError = null,
+  authenticated = true,
+}: Props) {
   const [tab, setTab] = useState<FeedTab>(initialTab)
   const [items, setItems] = useState<FeedItem[]>(initialItems)
   const [cursor, setCursor] = useState<string | null>(initialCursor)
@@ -22,6 +29,7 @@ export function SocialFeed({ initialItems, initialCursor, initialTab, initialErr
   const requestId = useRef(0)
 
   const load = useCallback(async (nextTab: FeedTab, nextCursor: string | null) => {
+    if (!authenticated && nextTab === 'following') return
     const id = ++requestId.current
     setLoading(true)
     setError(null)
@@ -29,33 +37,42 @@ export function SocialFeed({ initialItems, initialCursor, initialTab, initialErr
       const payload = await getFeed({ tab: nextTab, cursor: nextCursor })
       if (id !== requestId.current) return
       const incoming: FeedItem[] = payload.items
-      setItems((current) => (nextCursor ? [...current, ...incoming.filter((item) => !current.some((existing) => existing.id === item.id))] : incoming))
+      setItems((current) => nextCursor
+        ? [...current, ...incoming.filter((item) => !current.some((existing) => existing.id === item.id))]
+        : incoming)
       setCursor(payload.nextCursor)
     } catch (loadError) {
-      if (id === requestId.current) setError(loadError instanceof Error ? loadError.message : 'Unable to load the feed.')
+      if (id === requestId.current) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load the feed.')
+      }
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [])
+  }, [authenticated])
 
   function changeTab(nextTab: FeedTab) {
-    if (nextTab === tab) return
+    if (nextTab === tab || (!authenticated && nextTab === 'following')) return
     setTab(nextTab)
     setItems([])
     setCursor(null)
     void load(nextTab, null)
   }
 
+  const composeHref = authenticated ? '/compose' : '/login?next=%2Fcompose'
+
   return (
-    <section className="space-y-4" aria-label="Social feed">
+    <section className="space-y-4" aria-label="Commun social feed">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Feed filters">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Feed filters">
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'following'}
+            aria-controls="commun-feed-panel"
             onClick={() => changeTab('following')}
-            className={`min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors ${tab === 'following' ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface hover:text-foreground'}`}
+            disabled={!authenticated}
+            title={authenticated ? undefined : 'Sign in to see posts from developers you follow'}
+            className={'min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' + (tab === 'following' ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface hover:text-foreground')}
           >
             Following
           </button>
@@ -63,17 +80,24 @@ export function SocialFeed({ initialItems, initialCursor, initialTab, initialErr
             type="button"
             role="tab"
             aria-selected={tab === 'latest'}
+            aria-controls="commun-feed-panel"
             onClick={() => changeTab('latest')}
-            className={`min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors ${tab === 'latest' ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface hover:text-foreground'}`}
+            className={'min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors ' + (tab === 'latest' ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface hover:text-foreground')}
           >
             Latest
           </button>
-          <span className="inline-flex min-h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-subtle" title="Ranking requires a scored read model">
+          <span className="inline-flex min-h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-subtle" title="A relevance-ranked feed requires a scored recommendation model">
             For you · in development
           </span>
         </div>
-        <Link href="/compose" className="text-xs font-semibold text-accent hover:underline">New post →</Link>
+        <Link href={composeHref} className="text-xs font-semibold text-accent hover:underline">
+          {authenticated ? 'New post →' : 'Sign in to post →'}
+        </Link>
       </div>
+
+      {!authenticated && (
+        <p className="text-xs text-muted">Browse the latest public posts without an account. Sign in to follow developers, like or save posts, and publish.</p>
+      )}
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700">
@@ -99,13 +123,15 @@ export function SocialFeed({ initialItems, initialCursor, initialTab, initialErr
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             {tab === 'following' && <Link href="/discover" className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:border-accent/50">Discover developers</Link>}
-            <Link href="/compose" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">Write a post</Link>
+            <Link href={composeHref} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              {authenticated ? 'Write a post' : 'Sign in to post'}
+            </Link>
           </div>
         </div>
       )}
 
-      <div className="space-y-3" aria-busy={loading}>
-        {items.map((item) => <FeedCard key={item.id} item={item} />)}
+      <div id="commun-feed-panel" className="space-y-3" aria-busy={loading}>
+        {items.map((item) => <FeedCard key={item.id} item={item} authenticated={authenticated} />)}
       </div>
 
       {cursor && !error && (

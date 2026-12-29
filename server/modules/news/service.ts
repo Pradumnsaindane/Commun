@@ -17,7 +17,7 @@ export async function getNews(request: Request) {
     page: parsed.page,
     limit: parsed.limit,
   })
-  return success(result)
+  return success(result, 200, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' })
 }
 
 export async function ingestNews(request: Request) {
