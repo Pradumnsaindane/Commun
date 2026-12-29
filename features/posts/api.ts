@@ -44,22 +44,3 @@ export function createArticle(input: ArticleInput) {
   return apiRequest<{ post: { id: string; slug: string } }>('/posts', { method: 'POST', body: input })
 }
 
-
-export type DeveloperNewsPage = {
-  items: import('@/lib/news').NewsItem[]
-  total: number
-  page: number
-  limit: number
-  lastSynchronizedAt: string | null
-  sources: import('@/lib/news-providers').NewsSourceStatus[]
-  sourceErrors: string[]
-  databaseStatus: 'connected' | 'unavailable' | 'not_configured'
-}
-
-export function getDeveloperNews(params: { page?: number; limit?: number; category?: string } = {}) {
-  const query = new URLSearchParams()
-  if (params.page) query.set('page', String(params.page))
-  if (params.limit) query.set('limit', String(params.limit))
-  if (params.category && params.category !== 'All') query.set('category', params.category)
-  return apiRequest<DeveloperNewsPage>('/news?' + query.toString(), { cache: 'no-store' })
-}

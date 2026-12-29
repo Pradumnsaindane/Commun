@@ -5,7 +5,8 @@ import { useCallback, useRef, useState } from 'react'
 import type { FeedItem, FeedTab } from '@/lib/feed'
 import type { NewsItem, NewsCategory } from '@/lib/news'
 import type { NewsSourceStatus } from '@/lib/news-providers'
-import { getFeed, getDeveloperNews } from '@/features/posts/api'
+import { getFeed } from '@/features/posts/api'
+import { getDeveloperNews } from '@/features/news/api'
 import { FeedCard } from './feed-card'
 
 type Props = {
